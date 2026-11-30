@@ -1,8 +1,13 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import { RefreshCw } from '@lucide/svelte';
   import { parseLrc, type LrcLine } from '../lib/lyricParser';
   import { api } from '../lib/api';
+  import { formatArtist } from '../lib/utils';
+  import { getLyricSourceLabel } from '../lib/lyricSource';
+  import { playerStore } from '../lib/player/playerStore.svelte';
   import { t } from '../lib/i18n/index.svelte';
+  import LyricCandidateModal from './LyricCandidateModal.svelte';
 
   let {
     track,
@@ -18,6 +23,7 @@
 
   let containerEl = $state<HTMLDivElement | null>(null);
   let fetchedLyric = $state('');
+  let showPickerModal = $state(false);
   let rawLyricText = $derived(track?.lyric || fetchedLyric || '');
 
   // 🖱️ 鼠标拖动滚动 (Mouse Drag to Scroll) 与用户交互状态管理
@@ -168,18 +174,66 @@
   }
 
   // 若 track 缺少歌词，自动异步拉取
-  async function loadTrackLyric(t: any) {
-    if (!t || t.lyric) return;
-    const numId = Number(t.id);
-    if (isNaN(numId) || numId <= 0 || String(t.id).startsWith('mf_')) return;
-    const targetId = t.id;
+  async function loadTrackLyric(tr: any) {
+    if (!tr || tr.lyric || tr.lyricSource === 'none') return;
+    const numId = Number(tr.id);
+    const targetId = tr.id;
+    const artistStr = formatArtist(tr.artist) || (typeof tr.artist === 'string' ? tr.artist : '');
+
+    if (!isNaN(numId) && numId > 0 && !String(tr.id).startsWith('mf_')) {
+      try {
+        const j = await api.songV1(String(tr.id), 'lossless', tr.name, artistStr);
+        if (j?.data && track?.id === targetId) {
+          if (j.data.lyricSource) {
+            tr.lyricSource = j.data.lyricSource;
+          }
+          if (j.data.lyricSource === 'none') {
+            fetchedLyric = '';
+            tr.lyric = '';
+          } else if (j.data.lyric) {
+            fetchedLyric = j.data.lyric;
+            tr.lyric = j.data.lyric;
+          }
+        }
+      } catch {}
+      return;
+    }
+
+    // Fallback for local files without NetEase ID or MusicFree external tracks (mf_...)
+    if (!tr.name || tr._lyricFallbackChecked || typeof api?.songLyricCandidates !== 'function') return;
+    tr._lyricFallbackChecked = true;
     try {
-      const j = await api.songV1(String(t.id), 'lossless');
-      if (j?.data?.lyric && track?.id === targetId) {
-        fetchedLyric = j.data.lyric;
-        t.lyric = j.data.lyric;
+      const durationMs =
+        playerStore.activeTrack?.id === tr.id && playerStore.duration > 0
+          ? Math.round(playerStore.duration * 1000)
+          : (Number(tr.dt) || 0);
+      const res = await api.songLyricCandidates({ name: tr.name, artist: artistStr, durationMs });
+      if (track?.id !== targetId) return;
+      if (res?.data?.currentLyricSource === 'none') {
+        tr.lyricSource = 'none';
+        fetchedLyric = '';
+        return;
+      }
+      const best = Array.isArray(res?.data?.candidates) ? res.data.candidates[0] : null;
+      if (best?.lyric) {
+        fetchedLyric = best.lyric;
+        tr.lyric = best.lyric;
+        tr.lyricSource = best.source || 'kugou';
       }
     } catch {}
+  }
+
+  function handleLyricUpdated(lyric: string, lyricSource: string) {
+    fetchedLyric = lyric;
+    if (track) {
+      track.lyric = lyric;
+      track.lyricSource = lyricSource;
+    }
+    if (playerStore.activeTrack && track && playerStore.activeTrack.id === track.id) {
+      playerStore.activeTrack.lyric = lyric;
+      playerStore.activeTrack.lyricSource = lyricSource;
+      playerStore.save();
+    }
   }
 
   $effect(() => {
@@ -191,7 +245,21 @@
   });
 </script>
 
-<div class="flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col justify-center select-none">
+<div class="relative flex-1 w-full h-full min-h-0 overflow-hidden flex flex-col justify-center select-none">
+  {#if track}
+    <button
+      type="button"
+      class="interactive-el absolute top-2 right-3 md:right-8 z-20 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white/75 hover:text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-all"
+      onclick={(e) => { e.stopPropagation(); showPickerModal = true; }}
+      title={t('player.lyricPickerTitle')}
+    >
+      <RefreshCw size={11} />
+      <span>{t('player.lyricFix')}</span>
+      {#if track?.lyricSource && track.lyricSource !== 'netease'}
+        <span class="opacity-70">· {getLyricSourceLabel(track.lyricSource)}</span>
+      {/if}
+    </button>
+  {/if}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     bind:this={containerEl}
@@ -246,7 +314,27 @@
         {/if}
       {/each}
     {:else}
-      <div class="py-16 text-white/40 text-sm">{t('player.lyricEmpty')}</div>
+      <div class="py-16 flex flex-col items-center gap-3 text-white/40 text-sm">
+        <span>{t('player.lyricEmpty')}</span>
+        {#if track}
+          <button
+            type="button"
+            class="interactive-el px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white/75 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-all"
+            onclick={(e) => { e.stopPropagation(); showPickerModal = true; }}
+          >
+            <RefreshCw size={12} />
+            <span>{t('player.lyricPickerTitle')}</span>
+          </button>
+        {/if}
+      </div>
     {/if}
   </div>
+
+  {#if showPickerModal && track}
+    <LyricCandidateModal
+      {track}
+      onUpdated={handleLyricUpdated}
+      onClose={() => (showPickerModal = false)}
+    />
+  {/if}
 </div>

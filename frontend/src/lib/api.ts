@@ -37,6 +37,16 @@ export const api = {
   // 🎵 核心解析
   songV1: (id: string, level: string, name?: string, artist?: string) =>
     postForm('/v3/song', { id, level, type: 'json', ...(name ? { name } : {}), ...(artist ? { artist } : {}) }),
+  songLyricCandidates: (params: { id?: string | number; name?: string; artist?: string; durationMs?: number }) => {
+    const qs = new URLSearchParams();
+    if (params.id !== undefined && params.id !== null && String(params.id) !== '') qs.set('id', String(params.id));
+    if (params.name) qs.set('name', params.name);
+    if (params.artist) qs.set('artist', params.artist);
+    if (params.durationMs && params.durationMs > 0) qs.set('durationMs', String(Math.round(params.durationMs)));
+    return get(`/v3/song/lyric/candidates?${qs.toString()}`);
+  },
+  songLyricSelect: (payload: { songId?: number | string; name?: string; artist?: string; action: 'select' | 'clear'; lyric?: string; tlyric?: string; source?: string }) =>
+    postJson('/v3/song/lyric/select', payload),
   songStats: (id: string | number) => get(`/v3/song/stats?id=${encodeURIComponent(id)}`),
   songComments: (id: string | number, offset = 0, limit = 20) => get(`/v3/song/comments?id=${encodeURIComponent(id)}&offset=${offset}&limit=${limit}`),
   playlist: (id: string) => postForm('/v3/playlist', { id }),

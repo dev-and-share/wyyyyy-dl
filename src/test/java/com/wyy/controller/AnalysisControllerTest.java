@@ -50,10 +50,18 @@ public class AnalysisControllerTest {
     @MockBean
     private com.wyy.service.AuthContextService authContextService;
 
+    @MockBean
+    private com.wyy.service.LyricPersistenceService lyricPersistenceService;
+
+    @MockBean
+    private com.wyy.service.OnlineLyricFallbackService onlineLyricFallbackService;
+
     @org.junit.jupiter.api.BeforeEach
     void setUpAuth() {
         Mockito.when(authContextService.isAuthEnabled()).thenReturn(false);
         Mockito.when(authContextService.isAdmin()).thenReturn(true);
+        Mockito.when(lyricPersistenceService.readPersistedLyric(any(), any()))
+                .thenReturn(new com.wyy.service.LyricPersistenceService.LyricReadResult(false, "", null));
     }
 
     @Test
@@ -356,5 +364,56 @@ public class AnalysisControllerTest {
                 .andExpect(jsonPath("$.data").value(false));
 
         Mockito.verify(analysisService, Mockito.never()).scrobbleTrack(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("测试 /v3/song/lyric/candidates 与 /v3/song/lyric/select 候选查询、切换与清除")
+    public void testLyricCandidatesAndSelectionEndpoints() throws Exception {
+        com.wyy.models.dtos.DownloadHistoryItem local = new com.wyy.models.dtos.DownloadHistoryItem();
+        local.setId(6375L);
+        local.setSongId(401816903L);
+        local.setSongName("给我一首歌的时间");
+        local.setArtist("周杰伦");
+        local.setLyricSource("kugou");
+        Mockito.when(downloadHistoryDAO.findLocalFileBySongOrName(eq(401816903L), eq("给我一首歌的时间"), eq("周杰伦")))
+                .thenReturn(local);
+        Mockito.when(lyricPersistenceService.readPersistedLyric(eq(401816903L), eq(local)))
+                .thenReturn(new com.wyy.service.LyricPersistenceService.LyricReadResult(false, "[00:18.97]雨淋湿了天空", "kugou"));
+
+        com.wyy.service.OnlineLyricFallbackService.LyricCandidate cand =
+                new com.wyy.service.OnlineLyricFallbackService.LyricCandidate(
+                        "kugou:123", "kugou", "给我一首歌的时间", "周杰伦", 252917L, "官方推荐歌词",
+                        "雨淋湿了天空", "[00:18.97]雨淋湿了天空", null);
+        Mockito.when(onlineLyricFallbackService.searchCandidates(eq(401816903L), eq("给我一首歌的时间"), eq("周杰伦"), eq(253000L)))
+                .thenReturn(Collections.singletonList(cand));
+
+        mockMvc.perform(get("/v3/song/lyric/candidates")
+                .param("id", "401816903")
+                .param("name", "给我一首歌的时间")
+                .param("artist", "周杰伦")
+                .param("durationMs", "253000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("000000"))
+                .andExpect(jsonPath("$.data.currentLyricSource").value("kugou"))
+                .andExpect(jsonPath("$.data.candidates[0].candidateId").value("kugou:123"));
+
+        mockMvc.perform(post("/v3/song/lyric/select")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"songId\":401816903,\"name\":\"给我一首歌的时间\",\"artist\":\"周杰伦\",\"action\":\"select\",\"lyric\":\"[00:18.97]雨淋湿了天空\",\"source\":\"manual\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("000000"))
+                .andExpect(jsonPath("$.data.lyricSource").value("manual"));
+
+        Mockito.verify(lyricPersistenceService).saveLyric(eq(401816903L), eq(local), eq("[00:18.97]雨淋湿了天空"), eq("manual"));
+
+        mockMvc.perform(post("/v3/song/lyric/select")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"songId\":401816903,\"name\":\"给我一首歌的时间\",\"artist\":\"周杰伦\",\"action\":\"clear\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("000000"))
+                .andExpect(jsonPath("$.data.lyricSource").value("none"))
+                .andExpect(jsonPath("$.data.lyric").value(""));
+
+        Mockito.verify(lyricPersistenceService).clearLyric(eq(401816903L), eq(local));
     }
 }

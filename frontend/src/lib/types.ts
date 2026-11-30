@@ -6,6 +6,7 @@ export interface Track {
   url?: string;
   resolvedUrl?: string;
   lyric?: string;
+  lyricSource?: string;
   isLocal?: boolean;
   filePath?: string;
   relativePath?: string;
@@ -73,6 +74,7 @@ export interface DownloadHistoryItem {
   createdAt?: string;
   fileExists?: boolean;
   source?: AudioSourceType | string;
+  lyricSource?: string;
 }
 
 export interface PlaylistInfo {

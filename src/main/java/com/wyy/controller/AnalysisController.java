@@ -53,6 +53,12 @@ public class AnalysisController {
 
 	@Autowired
 	private com.wyy.service.AuthContextService authContextService;
+
+	@Autowired(required = false)
+	private com.wyy.service.LyricPersistenceService lyricPersistenceService;
+
+	@Autowired(required = false)
+	private com.wyy.service.OnlineLyricFallbackService onlineLyricFallbackService;
 	
 	@RequestMapping(value = "/cookie", method = {RequestMethod.GET, RequestMethod.POST})
 	public RespEntity<?> refreshCookie(@RequestParam(value = "cookie", required = true) String cookie) {
@@ -188,7 +194,19 @@ public class AnalysisController {
                                 @RequestParam(required = false) String playlistName,
                                 @RequestParam(required = false) String albumName,
                                 @RequestParam(required = false, defaultValue = "json") String type) {
-        SingleMusicAnalysisRespDTO songInfo = analysisService.analyzeSingleSong(id, level);
+        boolean skipOnlineLyricFallback = false;
+        if (lyricPersistenceService != null && id != null && id > 0) {
+            com.wyy.models.dtos.DownloadHistoryItem preLocal = downloadHistoryDAO.findLocalFileBySongId(id);
+            com.wyy.service.LyricPersistenceService.LyricReadResult preRead =
+                    lyricPersistenceService.readPersistedLyric(id, preLocal);
+            if (preRead != null && (preRead.isCleared() || preRead.hasValidLyric())) {
+                skipOnlineLyricFallback = true;
+            }
+        }
+
+        SingleMusicAnalysisRespDTO songInfo = skipOnlineLyricFallback
+                ? analysisService.analyzeSingleSong(id, level, false)
+                : analysisService.analyzeSingleSong(id, level);
 
         String searchName = (name != null && !name.trim().isEmpty()) ? name : (songInfo != null ? songInfo.getName() : null);
         String searchArtist = (artist != null && !artist.trim().isEmpty()) ? artist : (songInfo != null ? songInfo.getAr_name() : null);
@@ -222,7 +240,146 @@ public class AnalysisController {
             }
         }
 
+        // 🎵 歌词落盘优先读取、清除标记保护与方案 2 自动补写
+        if (lyricPersistenceService != null && songInfo != null) {
+            com.wyy.service.LyricPersistenceService.LyricReadResult persisted =
+                    lyricPersistenceService.readPersistedLyric(id, localItem);
+            if (persisted != null && persisted.isCleared()) {
+                songInfo.setLyric("");
+                songInfo.setTlyric(null);
+                songInfo.setLyricSource("none");
+            } else if (persisted != null && persisted.hasValidLyric()
+                    && ("manual".equalsIgnoreCase(persisted.getLyricSource())
+                        || org.apache.commons.lang3.StringUtils.isBlank(songInfo.getLyric())
+                        || !"netease".equalsIgnoreCase(songInfo.getLyricSource()))) {
+                songInfo.setLyric(persisted.getLyric());
+                songInfo.setLyricSource(persisted.getLyricSource());
+            } else if (org.apache.commons.lang3.StringUtils.isNotBlank(songInfo.getLyric()) && localItem != null) {
+                lyricPersistenceService.saveLyric(id, localItem, songInfo.getLyric(), songInfo.getLyricSource());
+            }
+        }
+
         return RespEntity.apply(CommonRespInfo.SUCCESS, songInfo);
+    }
+
+    /**
+     * 🔍 搜索多源歌词候选列表（供前端纠偏切换）
+     */
+    @RequestMapping(value = "/song/lyric/candidates", method = {RequestMethod.GET})
+    public RespEntity<Map<String, Object>> getLyricCandidates(
+            @RequestParam(required = false) Long id,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) String artist,
+            @RequestParam(required = false, defaultValue = "0") long durationMs) {
+        String targetName = org.apache.commons.lang3.StringUtils.trimToEmpty(name);
+        String targetArtist = org.apache.commons.lang3.StringUtils.trimToEmpty(artist);
+        long targetDuration = durationMs;
+
+        com.wyy.models.dtos.DownloadHistoryItem localItem = null;
+        if ((id != null && id > 0) || !targetName.isEmpty()) {
+            localItem = downloadHistoryDAO.findLocalFileBySongOrName(id, targetName, targetArtist);
+        }
+        if (targetName.isEmpty() && localItem != null) {
+            targetName = org.apache.commons.lang3.StringUtils.trimToEmpty(localItem.getSongName());
+        }
+        if (targetArtist.isEmpty() && localItem != null) {
+            targetArtist = org.apache.commons.lang3.StringUtils.trimToEmpty(localItem.getArtist());
+        }
+        if ((targetName.isEmpty() || targetDuration <= 0) && id != null && id > 0 && neteaseAPIService != null) {
+            try {
+                String detailStr = neteaseAPIService.songDetail(Collections.singletonList(id));
+                com.alibaba.fastjson.JSONObject detailJson = org.apache.commons.lang3.StringUtils.isNotBlank(detailStr)
+                        ? com.alibaba.fastjson.JSON.parseObject(detailStr) : null;
+                com.alibaba.fastjson.JSONArray songs = detailJson != null ? detailJson.getJSONArray("songs") : null;
+                if (songs != null && !songs.isEmpty()) {
+                    com.alibaba.fastjson.JSONObject s = songs.getJSONObject(0);
+                    if (targetName.isEmpty()) targetName = org.apache.commons.lang3.StringUtils.trimToEmpty(s.getString("name"));
+                    if (targetDuration <= 0) targetDuration = s.getLongValue("dt");
+                }
+            } catch (Exception ignored) {}
+        }
+
+        String currentLyricSource = localItem != null ? localItem.getLyricSource() : null;
+        if (lyricPersistenceService != null) {
+            com.wyy.service.LyricPersistenceService.LyricReadResult read =
+                    lyricPersistenceService.readPersistedLyric(id, localItem);
+            if (read != null && read.isCleared()) {
+                currentLyricSource = "none";
+            } else if (read != null && read.hasValidLyric()) {
+                currentLyricSource = read.getLyricSource();
+            }
+        }
+
+        List<com.wyy.service.OnlineLyricFallbackService.LyricCandidate> candidates =
+                onlineLyricFallbackService != null
+                        ? onlineLyricFallbackService.searchCandidates(id, targetName, targetArtist, targetDuration)
+                        : Collections.emptyList();
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("currentLyricSource", currentLyricSource);
+        data.put("candidates", candidates);
+        return RespEntity.apply(CommonRespInfo.SUCCESS, data);
+    }
+
+    /**
+     * ✅ 选定或清除指定曲目的歌词，并持久化至本地 .lrc 与数据库 lyric_source flag
+     */
+    @RequestMapping(value = "/song/lyric/select", method = {RequestMethod.POST})
+    public RespEntity<Map<String, Object>> selectOrClearLyric(@RequestBody Map<String, Object> body) {
+        if (body == null) {
+            return RespEntity.apply(CommonRespInfo.NOT_LEGAL_PARAM.getCode(), "请求体不能为空", null);
+        }
+        Long songId = null;
+        Object rawId = body.get("songId") != null ? body.get("songId") : body.get("id");
+        if (rawId != null) {
+            try {
+                long parsed = Long.parseLong(String.valueOf(rawId).trim());
+                if (parsed > 0) songId = parsed;
+            } catch (Exception ignored) {}
+        }
+        String name = body.get("name") != null ? String.valueOf(body.get("name")).trim() : null;
+        String artist = body.get("artist") != null ? String.valueOf(body.get("artist")).trim() : null;
+        String action = body.get("action") != null ? String.valueOf(body.get("action")).trim() : "select";
+
+        com.wyy.models.dtos.DownloadHistoryItem localItem =
+                downloadHistoryDAO.findLocalFileBySongOrName(songId, name, artist);
+
+        Map<String, Object> result = new HashMap<>();
+        if ("clear".equalsIgnoreCase(action)) {
+            if (lyricPersistenceService != null) {
+                lyricPersistenceService.clearLyric(songId, localItem);
+            }
+            if (onlineLyricFallbackService != null) {
+                onlineLyricFallbackService.invalidateCache(songId, name, artist);
+            }
+            result.put("lyric", "");
+            result.put("tlyric", null);
+            result.put("lyricSource", "none");
+            return RespEntity.apply(CommonRespInfo.SUCCESS, result);
+        }
+
+        String rawLyric = body.get("lyric") != null ? String.valueOf(body.get("lyric")) : "";
+        String sanitized = com.wyy.utils.LyricUtils.sanitizeLyric(rawLyric);
+        if (!com.wyy.utils.LyricUtils.hasValidTimestampedLyrics(sanitized)) {
+            return RespEntity.apply(CommonRespInfo.NOT_LEGAL_PARAM.getCode(), "无效的 LRC 歌词内容", null);
+        }
+        String tlyric = body.get("tlyric") != null ? com.wyy.utils.LyricUtils.sanitizeLyric(String.valueOf(body.get("tlyric"))) : null;
+        if (org.apache.commons.lang3.StringUtils.isBlank(tlyric)) tlyric = null;
+        String source = body.get("source") != null ? String.valueOf(body.get("source")).trim() : "manual";
+        if (source.isEmpty()) source = "manual";
+
+        if (lyricPersistenceService != null) {
+            lyricPersistenceService.saveLyric(songId, localItem, sanitized, source);
+        }
+        if (onlineLyricFallbackService != null) {
+            onlineLyricFallbackService.updateCache(songId, name, artist,
+                    new com.wyy.service.OnlineLyricFallbackService.LyricResult(sanitized, tlyric, source));
+        }
+
+        result.put("lyric", sanitized);
+        result.put("tlyric", tlyric);
+        result.put("lyricSource", source);
+        return RespEntity.apply(CommonRespInfo.SUCCESS, result);
     }
 
     /**

@@ -326,6 +326,11 @@ public class MusicDownloadService implements InitializingBean {
 				if (historyId > 0 && analysisSingleMusic != null) {
 					String rawJson = com.alibaba.fastjson.JSON.toJSONString(analysisSingleMusic);
 					downloadHistoryDAO.saveRawJson(historyId, rawJson);
+					if (!lyricContent.isEmpty()) {
+						String lrcSrc = org.apache.commons.lang3.StringUtils.defaultIfBlank(
+								analysisSingleMusic.getLyricSource(), "netease");
+						downloadHistoryDAO.updateLyricSource(historyId, lrcSrc);
+					}
 				}
 			} catch (Exception ex) {
 				log.error("写入下载历史及 Raw JSON 失败", ex);

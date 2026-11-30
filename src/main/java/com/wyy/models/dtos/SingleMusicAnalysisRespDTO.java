@@ -14,6 +14,8 @@ public class SingleMusicAnalysisRespDTO {
 	private String ar_name;
 	
 	private String lyric;
+
+	private String lyricSource;
 	
 	private String name;
 	

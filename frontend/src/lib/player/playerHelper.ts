@@ -55,7 +55,12 @@ export async function resolveTrackUrl(track: Track): Promise<string> {
     if (track.id && (!track.cover || track.cover === '/favicon.png' || !track.lyric)) {
       platformAdapter.resolveTrack(track.id, { name: track.name, artist: track.artist }).then((resolved) => {
         if (resolved.cover) track.cover = resolved.cover;
-        if (resolved.lyric && !track.lyric) track.lyric = resolved.lyric;
+        if (resolved.lyricSource) track.lyricSource = resolved.lyricSource;
+        if (resolved.lyricSource === 'none') {
+          track.lyric = '';
+        } else if (resolved.lyric && !track.lyric) {
+          track.lyric = resolved.lyric;
+        }
         if (resolved.br && !track.br) track.br = resolved.br;
         if (resolved.size && !track.size) track.size = resolved.size;
         if (resolved.level && !track.level) track.level = resolved.level;
@@ -83,7 +88,12 @@ export async function resolveTrackUrl(track: Track): Promise<string> {
     if (track.id && (!track.cover || track.cover === '/favicon.png' || !track.lyric)) {
       platformAdapter.resolveTrack(track.id, { name: track.name, artist: track.artist }).then((resolved) => {
         if (resolved.cover) track.cover = resolved.cover;
-        if (resolved.lyric && !track.lyric) track.lyric = resolved.lyric;
+        if (resolved.lyricSource) track.lyricSource = resolved.lyricSource;
+        if (resolved.lyricSource === 'none') {
+          track.lyric = '';
+        } else if (resolved.lyric && !track.lyric) {
+          track.lyric = resolved.lyric;
+        }
         if (resolved.br && !track.br) track.br = resolved.br;
         if (resolved.size && !track.size) track.size = resolved.size;
         if (resolved.level && !track.level) track.level = resolved.level;
@@ -121,7 +131,12 @@ export async function resolveTrackUrl(track: Track): Promise<string> {
       track.name = resolved.name;
     }
     if (resolved.cover) track.cover = resolved.cover;
-    if (resolved.lyric && !track.lyric) track.lyric = resolved.lyric;
+    if (resolved.lyricSource) track.lyricSource = resolved.lyricSource;
+    if (resolved.lyricSource === 'none') {
+      track.lyric = '';
+    } else if (resolved.lyric && !track.lyric) {
+      track.lyric = resolved.lyric;
+    }
     if (resolved.br) track.br = resolved.br;
     if (resolved.size) track.size = resolved.size;
     if (resolved.level) track.level = resolved.level;
@@ -417,7 +432,14 @@ export function fetchMissingLyric(tr: Track | null): void {
   if (tr?.id && (!tr.lyric || !tr.br) && !isNaN(numId) && numId > 0 && !String(tr.id).startsWith('mf_')) {
     api.songV1(String(tr.id), 'lossless').then((j: any) => {
       if (j?.data && playerStore.activeTrack?.id === tr.id) {
-        if (j.data.lyric) {
+        if (j.data.lyricSource) {
+          tr.lyricSource = j.data.lyricSource;
+          playerStore.activeTrack.lyricSource = j.data.lyricSource;
+        }
+        if (j.data.lyricSource === 'none') {
+          tr.lyric = '';
+          playerStore.activeTrack.lyric = '';
+        } else if (j.data.lyric) {
           tr.lyric = j.data.lyric;
           playerStore.activeTrack.lyric = j.data.lyric;
         }

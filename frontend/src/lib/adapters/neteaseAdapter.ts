@@ -112,6 +112,7 @@ export class NeteaseAdapter implements MusicPlatformAdapter {
       album: resolvedAlbum,
       cover: song.pic || song.picUrl || song.al?.picUrl || song.cover,
       lyric: song.lyric,
+      lyricSource: song.lyricSource,
       isLocal: isServerLocal,
       freeTrial: isServerLocal ? false : song.freeTrial === true,
       freeTrialDuration: song.freeTrialDuration,

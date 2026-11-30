@@ -67,6 +67,28 @@ public class AnalysisServiceTest {
     }
 
     @Test
+    @DisplayName("测试 analyzeSingleSong: 网易云返回暂无歌词时自动调用 OnlineLyricFallbackService 兜底")
+    public void testAnalyzeSingleSongUsesOnlineLyricFallback() throws Exception {
+        OnlineLyricFallbackService mockFallback = Mockito.mock(OnlineLyricFallbackService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(analysisService, "onlineLyricFallbackService", mockFallback);
+
+        Mockito.when(neteaseAPIService.checkReady()).thenReturn(true);
+        Mockito.when(neteaseAPIService.urlV1(eq(401078307L), eq("lossless")))
+                .thenReturn("{\"data\":[{\"url\":\"http://music.163.com/song.mp3\",\"size\":9220292,\"br\":322000,\"level\":\"lossless\",\"code\":200}]}");
+        Mockito.when(neteaseAPIService.songDetail(eq(Collections.singletonList(401078307L))))
+                .thenReturn("{\"songs\":[{\"id\":401078307,\"dt\":228675,\"name\":\"夜的第七章\",\"al\":{\"id\":0,\"name\":\"\"},\"ar\":[{\"id\":0,\"name\":\"\"}],\"pc\":{\"ar\":\"周杰伦\",\"alb\":\"依然范特西\"}}]}");
+        Mockito.when(neteaseAPIService.getLyric(eq(401078307L)))
+                .thenReturn("{\"lrc\":{\"lyric\":\"[00:00.00]暂无歌词\"}}");
+        Mockito.when(mockFallback.findFallbackLyric(eq(401078307L), eq("夜的第七章"), eq("周杰伦"), eq(228675L)))
+                .thenReturn(new OnlineLyricFallbackService.LyricResult("[00:10.50]1983年小巷 12月晴朗", null, "kugou"));
+
+        SingleMusicAnalysisRespDTO dto = analysisService.analyzeSingleSong(401078307L, "lossless");
+
+        Assertions.assertNotNull(dto);
+        Assertions.assertTrue(dto.getLyric().contains("1983年小巷"));
+    }
+
+    @Test
     @DisplayName("测试 analyzePlaylist: 超大歌单多分片 CompletableFuture 并发聚合")
     public void testAnalyzePlaylistParallelBatch() throws Exception {
         Mockito.when(neteaseAPIService.checkReady()).thenReturn(true);

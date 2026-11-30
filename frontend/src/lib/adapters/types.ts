@@ -14,6 +14,7 @@ export interface ResolvedTrackData {
   album?: string;
   cover?: string;
   lyric?: string;
+  lyricSource?: string;
   isLocal?: boolean;
   freeTrial?: boolean;
   freeTrialDuration?: number;

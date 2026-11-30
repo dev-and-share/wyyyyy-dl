@@ -50,6 +50,10 @@ public interface IHistoryStorageRepository {
     boolean deleteRecord(Long id);
     boolean deleteSongFileAndRecord(Long songId, String name, String artist);
 
+    default boolean updateLyricSource(Long historyId, String lyricSource) {
+        return false;
+    }
+
     void saveRawJson(Long historyId, String rawJson);
     String getRawJson(Long historyId);
 

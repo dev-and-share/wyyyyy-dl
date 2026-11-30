@@ -86,6 +86,7 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
                     "quality VARCHAR(64), " +
                     "status VARCHAR(64), " +
                     "source VARCHAR(64) DEFAULT 'netease', " +
+                    "lyric_source VARCHAR(64), " +
                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
                     ")";
             stmt.execute(sql);
@@ -163,6 +164,11 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
         try {
             stmt.execute("ALTER TABLE download_history ADD COLUMN source VARCHAR(64) DEFAULT 'netease'");
             log.info("成功为 download_history 增加 source 字段");
+        } catch (Exception ignored) {
+        }
+        try {
+            stmt.execute("ALTER TABLE download_history ADD COLUMN lyric_source VARCHAR(64)");
+            log.info("成功为 download_history 增加 lyric_source 字段");
         } catch (Exception ignored) {
         }
     }
@@ -398,6 +404,25 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
             log.error("保存下载历史记录异常: songName={}, artist={}, source={}", songName, artist, source, e);
         }
         return -1;
+    }
+
+    @Override
+    public boolean updateLyricSource(Long historyId, String lyricSource) {
+        if (historyId == null || historyId <= 0) return false;
+        String sql = "UPDATE download_history SET lyric_source = ? WHERE id = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            if (StringUtils.isBlank(lyricSource)) {
+                pstmt.setNull(1, Types.VARCHAR);
+            } else {
+                pstmt.setString(1, lyricSource.trim());
+            }
+            pstmt.setLong(2, historyId);
+            return pstmt.executeUpdate() > 0;
+        } catch (Exception e) {
+            log.error("更新歌词来源标识失败: historyId={}, lyricSource={}", historyId, lyricSource, e);
+            return false;
+        }
     }
 
     @Override
@@ -1447,6 +1472,10 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
             item.setSource(StringUtils.defaultIfBlank(src, "netease"));
         } catch (SQLException ignored) {
             item.setSource("netease");
+        }
+        try {
+            item.setLyricSource(rs.getString("lyric_source"));
+        } catch (SQLException ignored) {
         }
 
         boolean fileExists;

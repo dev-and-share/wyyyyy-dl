@@ -45,6 +45,9 @@ public class AnalysisService {
 	@Autowired
     private NeteaseAPIService neteaseAPIService;
 
+	@Autowired(required = false)
+    private OnlineLyricFallbackService onlineLyricFallbackService;
+
     // 克制拟真型异步线程池 (核心 4, 最大 8, 队列 256): 契合真实客户端并发行为, 杜绝风控风险
     private static final ExecutorService asyncExecutor = new ThreadPoolExecutor(
             4, 8, 60L, TimeUnit.SECONDS,
@@ -58,6 +61,10 @@ public class AnalysisService {
 	}
 
 	public SingleMusicAnalysisRespDTO analyzeSingleSong(Long id, String level) {
+		return analyzeSingleSong(id, level, true);
+	}
+
+	public SingleMusicAnalysisRespDTO analyzeSingleSong(Long id, String level, boolean allowOnlineLyricFallback) {
 		checkReady();
         try {
             // 🚀 P1 优化：使用 CompletableFuture 并行拉取 urlV1、songDetail、getLyric (耗时由累加转为 Max)
@@ -170,8 +177,24 @@ public class AnalysisService {
                 }
             }
             String rawLyric = lyricJson != null && lyricJson.getJSONObject("lrc") != null ? lyricJson.getJSONObject("lrc").getString("lyric") : "";
-            dto.setLyric(com.wyy.utils.LyricUtils.sanitizeLyric(rawLyric));
-            dto.setTlyric(lyricJson != null && lyricJson.containsKey("tlyric") && lyricJson.getJSONObject("tlyric") != null ? lyricJson.getJSONObject("tlyric").getString("lyric") : null);
+            String sanitizedLyric = com.wyy.utils.LyricUtils.sanitizeLyric(rawLyric);
+            String lyricSource = !sanitizedLyric.isEmpty() ? "netease" : null;
+            String tlyric = lyricJson != null && lyricJson.containsKey("tlyric") && lyricJson.getJSONObject("tlyric") != null ? lyricJson.getJSONObject("tlyric").getString("lyric") : null;
+            if (sanitizedLyric.isEmpty() && allowOnlineLyricFallback && onlineLyricFallbackService != null) {
+                long durationMs = songInfo.getLongValue("dt");
+                OnlineLyricFallbackService.LyricResult fallback = onlineLyricFallbackService.findFallbackLyric(
+                        id, dto.getName(), dto.getAr_name(), durationMs);
+                if (fallback != null && !com.wyy.utils.LyricUtils.isPlaceholderOrEmpty(fallback.getLyric())) {
+                    sanitizedLyric = fallback.getLyric();
+                    lyricSource = fallback.getSource();
+                    if (StringUtils.isBlank(tlyric) && StringUtils.isNotBlank(fallback.getTlyric())) {
+                        tlyric = fallback.getTlyric();
+                    }
+                }
+            }
+            dto.setLyric(sanitizedLyric);
+            dto.setLyricSource(lyricSource);
+            dto.setTlyric(tlyric);
             dto.setId(id);
 
             if (songUrlData != null && songUrlData.getString("url") != null) {

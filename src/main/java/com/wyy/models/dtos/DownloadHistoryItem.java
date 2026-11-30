@@ -25,6 +25,7 @@ public class DownloadHistoryItem {
     private String createdAt;
     private Boolean fileExists;
     private String source; // 🌟 来源标识: "netease" (默认网易云) | "musicfree" (第三方音源)
+    private String lyricSource; // 🎵 歌词来源标识: "netease" | "kugou" | "netease_search" | "manual" | "none"
 
     public boolean isMusicFree() {
         return "musicfree".equalsIgnoreCase(source);
