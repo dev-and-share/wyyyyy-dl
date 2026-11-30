@@ -415,5 +415,59 @@ public class DownloadHistoryDAOTest {
         assertEquals("说好的幸福呢", tag.getTitle(), "歌曲名前导点号应被自动清除");
         assertEquals("周杰伦", tag.getArtist(), "歌手应被正确解析为周杰伦");
     }
+
+    @Test
+    @DisplayName("Artist alias and folder path matching for external library tracks without songId")
+    public void testArtistAliasAndFolderPathMatching() throws Exception {
+        Path artistDir = tempDir.resolve("周杰伦").resolve("2008.10-魔杰座");
+        Files.createDirectories(artistDir);
+        File extFile = artistDir.resolve("周杰伦 - .给我一首歌的时间.mp3").toFile();
+        try (FileWriter w = new FileWriter(extFile)) {
+            w.write("external mp3 payload");
+        }
+        // External library scan record with null songId and generic/empty artist tag
+        dao.addRecord(null, "给我一首歌的时间", "未知歌手", "魔杰座", extFile.getAbsolutePath(), extFile.length(), "exhigh", "SUCCESS");
+
+        // 1. Batch marking with English alias "Jay Chou" must hit via folder path + alias expansion
+        com.wyy.models.dtos.TrackDTO track = new com.wyy.models.dtos.TrackDTO();
+        track.setId(401816903L);
+        track.setName("给我一首歌的时间");
+        track.setArtists("Jay Chou");
+        dao.markLocalStatusBatch(java.util.Collections.singletonList(track));
+        assertTrue(Boolean.TRUE.equals(track.getIsLocal()), "Track with Jay Chou alias should match local 周杰伦 folder");
+
+        // 2. findLocalFileBySongOrName must match and auto-bind songId
+        DownloadHistoryItem matched = dao.findLocalFileBySongOrName(401816903L, "给我一首歌的时间", "Jay Chou");
+        assertNotNull(matched);
+        assertEquals(extFile.getAbsolutePath(), matched.getFilePath());
+        assertEquals(401816903L, matched.getSongId());
+    }
+
+    @Test
+    @DisplayName("Live versions are deprioritized below studio versions when multiple versions exist")
+    public void testLiveVersionDeprioritizedWhenMultipleVersionsExist() throws Exception {
+        Path studioFile = tempDir.resolve("周杰伦 - 给我一首歌的时间.mp3");
+        Path liveFile = tempDir.resolve("周杰伦;蔡依林 - 给我一首歌的时间(live).flac");
+        try (FileWriter w = new FileWriter(studioFile.toFile())) { w.write("studio mp3"); }
+        try (FileWriter w = new FileWriter(liveFile.toFile())) { w.write("live lossless concert flac"); }
+
+        dao.addRecord(null, "给我一首歌的时间", "周杰伦", "魔杰座", studioFile.toString(), 10_000_000L, "exhigh", "SUCCESS");
+        dao.addRecord(401816903L, "给我一首歌的时间(live)", "周杰伦", "超时代演唱会", liveFile.toString(), 30_000_000L, "lossless", "SUCCESS");
+
+        // 1. Default query without 'live' must pick studio version over larger/lossless live version
+        DownloadHistoryItem studioPreferred = dao.findLocalFileBySongOrName(401816903L, "给我一首歌的时间", "周杰伦");
+        assertNotNull(studioPreferred);
+        assertEquals(studioFile.toString(), studioPreferred.getFilePath());
+
+        // 2. findLocalFileBySongId (without track name) must also prefer non-live once both share songId
+        DownloadHistoryItem byIdPreferred = dao.findLocalFileBySongId(401816903L);
+        assertNotNull(byIdPreferred);
+        assertEquals(studioFile.toString(), byIdPreferred.getFilePath());
+
+        // 3. Explicit query for '(live)' must prefer the live version
+        DownloadHistoryItem explicitLive = dao.findLocalFileBySongOrName(401816903L, "给我一首歌的时间(live)", "周杰伦");
+        assertNotNull(explicitLive);
+        assertEquals(liveFile.toString(), explicitLive.getFilePath());
+    }
 }
 

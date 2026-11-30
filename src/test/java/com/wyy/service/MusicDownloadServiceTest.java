@@ -74,5 +74,42 @@ public class MusicDownloadServiceTest {
         Assertions.assertFalse(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("[00:05.00]纯音乐，请欣赏"));
         Assertions.assertFalse(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("[00:00.00] 作词 : 周杰伦\n[00:10.00] 故事的小黄花"));
     }
+
+    @Test
+    @DisplayName("doDownloadSingleSongV2 skips downloading when external library matches by name/artist/path")
+    public void testDoDownloadSingleSongSkipsExistingExternalTrack() {
+        MusicDownloadService service = new MusicDownloadService();
+        AnalysisService mockAnalysis = org.mockito.Mockito.mock(AnalysisService.class);
+        com.wyy.dao.IHistoryStorageRepository mockDao = org.mockito.Mockito.mock(com.wyy.dao.IHistoryStorageRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "analysisService", mockAnalysis);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "downloadHistoryDAO", mockDao);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "path", "/media/music/");
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "repeat", false);
+
+        org.mockito.Mockito.when(mockDao.isSongDownloaded(401816903L)).thenReturn(false);
+
+        com.wyy.models.dtos.SingleMusicAnalysisRespDTO dto = new com.wyy.models.dtos.SingleMusicAnalysisRespDTO();
+        dto.setId(401816903L);
+        dto.setStatus(200);
+        dto.setName("给我一首歌的时间");
+        dto.setAr_name("周杰伦");
+        org.mockito.Mockito.when(mockAnalysis.analyzeSingleSong(401816903L, "lossless")).thenReturn(dto);
+
+        com.wyy.models.dtos.DownloadHistoryItem existing = new com.wyy.models.dtos.DownloadHistoryItem();
+        existing.setFileExists(true);
+        existing.setFilePath("/media/external/下载音乐/周杰伦/2008.10-魔杰座/周杰伦 - .给我一首歌的时间.mp3");
+        org.mockito.Mockito.when(mockDao.findLocalFileBySongOrName(401816903L, "给我一首歌的时间", "周杰伦"))
+                .thenReturn(existing);
+
+        service.doDownloadSingleSongV2(401816903L, "/media/music/", "给我一首歌的时间", false);
+        com.wyy.models.common.DownloadTaskStatus status = MusicDownloadService.downloadTasks.get(401816903L);
+        Assertions.assertNotNull(status);
+        Assertions.assertEquals("SKIP", status.getStatus());
+        Assertions.assertEquals(existing.getFilePath(), status.getFilePath());
+        org.mockito.Mockito.verify(mockDao, org.mockito.Mockito.never()).addRecord(
+                org.mockito.Mockito.any(), org.mockito.Mockito.any(), org.mockito.Mockito.any(),
+                org.mockito.Mockito.any(), org.mockito.Mockito.any(), org.mockito.Mockito.anyLong(),
+                org.mockito.Mockito.any(), org.mockito.Mockito.any());
+    }
 }
 

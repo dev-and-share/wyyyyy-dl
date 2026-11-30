@@ -569,16 +569,44 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
     // ==========================================
     // 4. 音轨匹配与查重
     // ==========================================
+    private static final java.util.regex.Pattern LIVE_VERSION_PATTERN =
+            java.util.regex.Pattern.compile("(?i)(?:(?<![a-z])live(?![a-z])|演唱会|现场版|现场)");
+
+    /**
+     * Checks whether a track or its metadata/path represents a Live / concert recording.
+     */
+    public static boolean isLiveVersion(String songName, String album, String filePath) {
+        return (songName != null && LIVE_VERSION_PATTERN.matcher(songName).find())
+                || (album != null && LIVE_VERSION_PATTERN.matcher(album).find())
+                || (filePath != null && LIVE_VERSION_PATTERN.matcher(filePath).find());
+    }
+
+    public static boolean isLiveVersion(DownloadHistoryItem item) {
+        if (item == null) return false;
+        return isLiveVersion(item.getSongName(), item.getAlbum(), item.getFilePath());
+    }
+
     /**
      * 🎧 综合音质评级打分体系（多版本本地文件竞争择优）：
+     * - 非 Live 录音室版本默认优先于 Live 现场版（除非明确检索 Live 版）
      * - Hi-Res 无损母带 (24bit/96kHz 等) > CD 级真无损 (FLAC/APE/WAV) > 320k 极高 > 192~256k 高 > 128k 标准
      * - 附加真实物理文件格式与大小加权，严防假无损，确保自动定位到最佳版本
      */
     public int calculateTrackQualityScore(DownloadHistoryItem item) {
+        return calculateTrackQualityScore(item, false);
+    }
+
+    public int calculateTrackQualityScore(DownloadHistoryItem item, boolean preferLive) {
         if (item == null) return -1;
         int score = 0;
         String q = item.getQuality() != null ? item.getQuality().toLowerCase() : "";
         String path = item.getFilePath() != null ? item.getFilePath().toLowerCase() : "";
+
+        // 0. 版本倾向加权：默认优先非 Live 录音室版；仅当显式请求 Live 时才优先 Live
+        boolean isLive = isLiveVersion(item);
+        if (preferLive ? isLive : !isLive) {
+            score += 1000000;
+        }
 
         // 1. 音质档位基础分
         if (q.contains("hires") || q.contains("hr")) {
@@ -625,7 +653,7 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
                 }
             }
             if (!candidates.isEmpty()) {
-                candidates.sort(Comparator.comparingInt(this::calculateTrackQualityScore).reversed());
+                candidates.sort(Comparator.comparingInt((DownloadHistoryItem c) -> calculateTrackQualityScore(c)).reversed());
                 DownloadHistoryItem best = candidates.get(0);
                 if (candidates.size() > 1) {
                     log.info("🎯 多版本音质择优: songId={} 找到 {} 个本地版本，最优版本质量={}, 大小={}MB, 路径={}",
@@ -685,8 +713,9 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
                                 if (targetNormName.equals(localNormName)) {
                                     String localArtist = item.getArtist() != null ? item.getArtist().trim() : "";
 
-                                    // Case A: 双方都有歌手信息，必须歌手匹配
-                                    if (isArtistMatch(targetArtist, localArtist)) {
+                                    // Case A: 双方都有歌手信息，支持别名与文件所在目录/文件名前缀匹配
+                                    if (com.wyy.utils.ArtistMatchUtils.isArtistOrPathMatch(
+                                            targetArtist, localArtist, item.getFilePath(), item.getRelativePath())) {
                                         matchedCandidates.add(item);
                                     }
                                     // Case B: 未剥离括号的完整歌名严格全字相等，且一方缺少歌手，且歌名长度 >= 4 字符
@@ -714,7 +743,8 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
                 }
             }
             List<DownloadHistoryItem> sorted = new ArrayList<>(uniqueByPath.values());
-            sorted.sort(Comparator.comparingInt(this::calculateTrackQualityScore).reversed());
+            boolean preferLive = isLiveVersion(name, null, null);
+            sorted.sort(Comparator.comparingInt((DownloadHistoryItem c) -> calculateTrackQualityScore(c, preferLive)).reversed());
             DownloadHistoryItem best = sorted.get(0);
 
             try (Connection conn = getConnection()) {
@@ -817,12 +847,19 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
             }
         }
 
-        // 🚀 智能跨版本/跨 ID 兜底匹配：按 (歌名 + 歌手) 比对已存在且有效的本地音轨
+        // 🚀 智能跨版本/跨 ID 兜底匹配：按 (歌名 + 歌手/文件夹路径) 比对已存在且有效的本地音轨
         if (!unmatched.isEmpty()) {
-            Set<String> cleanNames = unmatched.stream()
-                    .map(t -> t.getName().trim())
-                    .filter(s -> !s.isEmpty())
-                    .collect(Collectors.toSet());
+            Set<String> cleanNames = new LinkedHashSet<>();
+            for (TrackDTO t : unmatched) {
+                String rawName = t.getName().trim();
+                if (!rawName.isEmpty()) {
+                    cleanNames.add(rawName);
+                    String stripped = stripTrackBrackets(rawName);
+                    if (!stripped.isEmpty()) {
+                        cleanNames.add(stripped);
+                    }
+                }
+            }
 
             if (!cleanNames.isEmpty()) {
                 List<String> nameList = new ArrayList<>(cleanNames);
@@ -854,7 +891,8 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
                                 String candNormName = normalizeTrackName(candName);
                                 if (tNormName.equals(candNormName)) {
                                     String candArtist = cand.getArtist() != null ? cand.getArtist().trim() : "";
-                                    if (isArtistMatch(tArtist, candArtist)
+                                    if (com.wyy.utils.ArtistMatchUtils.isArtistOrPathMatch(
+                                            tArtist, candArtist, cand.getFilePath(), cand.getRelativePath())
                                             || ((tArtist.isEmpty() || candArtist.isEmpty()) && tName.equalsIgnoreCase(candName) && tNormName.length() >= 4)) {
                                         t.setIsLocal(true);
                                         // 补齐真实歌手与专辑
@@ -1517,16 +1555,17 @@ public abstract class AbstractJdbcHistoryRepository implements IHistoryStorageRe
         }
     }
 
-    public static String normalizeTrackName(String name) {
+    public static String stripTrackBrackets(String name) {
         if (name == null) return "";
-        return name.replaceAll("\\(.*?\\)|\\[.*?\\]|\\{.*?\\}|（.*?）|【.*?】", "").trim().toLowerCase();
+        return name.replaceAll("\\(.*?\\)|\\[.*?\\]|\\{.*?\\}|（.*?）|【.*?】", "").trim();
+    }
+
+    public static String normalizeTrackName(String name) {
+        return stripTrackBrackets(name).toLowerCase();
     }
 
     public static boolean isArtistMatch(String a1, String a2) {
-        if (a1 == null || a2 == null) return false;
-        String s1 = a1.trim().toLowerCase();
-        String s2 = a2.trim().toLowerCase();
-        return s1.contains(s2) || s2.contains(s1);
+        return com.wyy.utils.ArtistMatchUtils.isArtistMatch(a1, a2);
     }
 
     protected boolean isAudioFile(String name) {

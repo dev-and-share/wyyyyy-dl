@@ -2,11 +2,10 @@
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
   import { showToast } from '../lib/toast.svelte';
-  import { markSongDownloaded } from '../lib/trackStatus.svelte';
   import {
     resolveTrackUrl, preloadSurroundingTracks, isSameAudioSource, applySeekToAudio, parseFolderTracks,
     computeNextTrackOnSkip, handleRestrictedAudioCheck, prepareTrackInUI, fetchMissingLyric,
-    isTrackUrlExpired, interruptionController
+    triggerAutoDownloadOnPlay, isTrackUrlExpired, interruptionController
   } from '../lib/playerHelper';
   import { setupMediaSession, updateMediaSessionMetadata, updateMediaSessionPlaybackState, updateMediaSessionPosition, clearMediaSessionPosition, getLastPositionSyncedKey, getCurrentTrackKey } from '../lib/mediaSession';
   import { parseLrc, getActiveLyric } from '../lib/lyricParser';
@@ -275,16 +274,7 @@
     preloadSurroundingTracks(playerStore.queue, playerStore.qIndex, playerStore.playMode);
     ensurePlay(true);
 
-    const targetTrack = playerStore.queue[playerStore.qIndex] || playerStore.activeTrack;
-    if (targetTrack?.id) {
-      if (targetTrack.isLocal) markSongDownloaded(targetTrack.id);
-      else if (!targetTrack.freeTrial) {
-        api.downloadSingle(String(targetTrack.id)).then(() => {
-          showToast(t('player.addedAutoDownload', { name: targetTrack.name || t('common.song') }), 'info', 2000);
-          window.dispatchEvent(new CustomEvent('wyy:download-submitted'));
-        }).catch(() => {});
-      }
-    }
+    triggerAutoDownloadOnPlay(playerStore.queue[playerStore.qIndex] || playerStore.activeTrack);
   }
 
   setQueue = handleSetQueue;

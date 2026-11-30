@@ -200,6 +200,21 @@ public class MusicDownloadService implements InitializingBean {
 				throw new RuntimeException("分析歌曲URL失败");
 			}
 
+			// 🛡️ 二次跨库查重：即使外部导入文件暂无 song_id 或歌手别名不同，只要本地/外部曲库按歌名+歌手/目录匹配成功则跳过下载
+			if (!force && !repeat) {
+				com.wyy.models.dtos.DownloadHistoryItem existingLocal = downloadHistoryDAO.findLocalFileBySongOrName(
+						id, analysisSingleMusic.getName(), analysisSingleMusic.getAr_name());
+				if (existingLocal != null && Boolean.TRUE.equals(existingLocal.getFileExists())) {
+					log.info("歌曲 《{}》({}) 已存在于本地曲库 ({})，自动跳过重复下载!",
+							analysisSingleMusic.getName(), analysisSingleMusic.getAr_name(), existingLocal.getFilePath());
+					taskStatus.setName(analysisSingleMusic.getName());
+					taskStatus.setFilePath(existingLocal.getFilePath());
+					taskStatus.setStatus("SKIP");
+					taskStatus.setErrorMsg("该歌曲已存在于本地磁盘中，跳过重复下载");
+					return;
+				}
+			}
+
 			// 🛑 核心防污染拦截：如果标记为试听，直接拒绝落盘（若人工强制落盘则放行）
 			if (Boolean.TRUE.equals(analysisSingleMusic.getFreeTrial())) {
 				if (!force) {

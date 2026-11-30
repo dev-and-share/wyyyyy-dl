@@ -396,7 +396,8 @@ public class DynamoDbHistoryRepository implements IHistoryStorageRepository {
             List<DownloadHistoryItem> candidates = scanFilteredItems(name, null, null);
             for (DownloadHistoryItem item : candidates) {
                 if (item.getSongName() != null && item.getSongName().trim().equalsIgnoreCase(targetClean)) {
-                    if (StringUtils.isBlank(artist) || (item.getArtist() != null && item.getArtist().contains(artist.trim()))) {
+                    if (StringUtils.isBlank(artist) || com.wyy.utils.ArtistMatchUtils.isArtistOrPathMatch(
+                            artist, item.getArtist(), item.getFilePath(), item.getRelativePath())) {
                         return item;
                     }
                 }

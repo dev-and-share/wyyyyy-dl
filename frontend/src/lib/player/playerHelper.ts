@@ -438,5 +438,30 @@ export function fetchMissingLyric(tr: Track | null): void {
   }
 }
 
+/**
+ * Syncs downloaded status or submits auto-download when playing a track without spamming toast if skipped.
+ */
+export function triggerAutoDownloadOnPlay(targetTrack: Track | null | undefined): void {
+  if (!targetTrack?.id) return;
+  if (targetTrack.isLocal) {
+    markSongDownloaded(targetTrack.id);
+    return;
+  }
+  if (targetTrack.freeTrial) return;
+  api.downloadSingle(String(targetTrack.id)).then((res: any) => {
+    const task = res?.data;
+    if (task?.status === 'SKIP') {
+      if (task.errorMsg?.includes('已存在') || task.errorMsg?.includes('磁盘中')) {
+        markSongDownloaded(targetTrack.id);
+        targetTrack.isLocal = true;
+      }
+      return;
+    }
+    if (task?.status === 'FAILED') return;
+    showToast(t('player.addedAutoDownload', { name: targetTrack.name || t('common.song') }), 'info', 2000);
+    window.dispatchEvent(new CustomEvent('wyy:download-submitted'));
+  }).catch(() => {});
+}
+
 
 
