@@ -56,7 +56,7 @@ public class AiStudioControllerTest {
                 .estimatedBpm(72)
                 .build();
 
-        Mockito.when(songAnalysisService.analyzeSong(eq("186016"), any(), any(), any(), eq(false))).thenReturn(dto);
+        Mockito.when(songAnalysisService.analyzeSong(eq("186016"), any(), any(), any(), eq(false), any())).thenReturn(dto);
 
         mockMvc.perform(get("/v3/ai/analyze")
                         .param("songId", "186016")
@@ -77,7 +77,7 @@ public class AiStudioControllerTest {
                 .estimatedBpm(104)
                 .build();
 
-        Mockito.when(songAnalysisService.analyzeSong(eq("186016"), any(), any(), any(), eq(true))).thenReturn(dto);
+        Mockito.when(songAnalysisService.analyzeSong(eq("186016"), any(), any(), any(), eq(true), any())).thenReturn(dto);
 
         mockMvc.perform(get("/v3/ai/analyze")
                         .param("songId", "186016")
@@ -120,7 +120,8 @@ public class AiStudioControllerTest {
         Mockito.when(promptMatrixService.createProjectAndGenerateMatrix(
                 eq("186016"), eq("晴天"), eq("周杰伦"), eq("LOCAL_AGY"),
                 eq(Arrays.asList("YuE2-3B", "ACE-Step-1.5")),
-                eq(Arrays.asList("V1_FIDELITY", "V2_FUSION"))
+                eq(Arrays.asList("V1_FIDELITY", "V2_FUSION")),
+                any()
         )).thenReturn(project);
 
         String jsonBody = "{\"songId\":\"186016\",\"title\":\"晴天\",\"artist\":\"周杰伦\",\"engineType\":\"LOCAL_AGY\"," +
@@ -134,6 +135,20 @@ public class AiStudioControllerTest {
                 .andExpect(jsonPath("$.data.id").value("aip_test_001"))
                 .andExpect(jsonPath("$.data.selectedModels[0]").value("YuE2-3B"))
                 .andExpect(jsonPath("$.data.status").value("PROMPT_READY"));
+    }
+
+    @Test
+    @DisplayName("GET /v3/ai/progress/{taskId} 获取实时推演进度")
+    void testGetProgress() throws Exception {
+        Map<String, Object> progress = new HashMap<>();
+        progress.put("currentPhase", "正在推演方案1");
+        progress.put("done", false);
+        Mockito.when(promptMatrixService.getProgress("task_123")).thenReturn(progress);
+
+        mockMvc.perform(get("/v3/ai/progress/task_123"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("000000"))
+                .andExpect(jsonPath("$.data.currentPhase").value("正在推演方案1"));
     }
 
     @Test

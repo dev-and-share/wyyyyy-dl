@@ -11,6 +11,7 @@ import com.wyy.models.dtos.AiTrackPromptDTO;
 import com.wyy.models.dtos.AiVersionPlanDTO;
 import com.wyy.service.ai.AiEngineResponse;
 import com.wyy.service.ai.AiEngineRouter;
+import com.wyy.service.ai.AiTaskProgressTracker;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import java.io.FileWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 🎹 三大模型最高峰战力定制 Prompt 矩阵生成与本地资产工程管理服务
@@ -44,17 +46,70 @@ public class AiPromptMatrixService {
     @Autowired
     private IAiStudioRepository aiStudioRepository;
 
+    @Autowired(required = false)
+    private AiTaskProgressTracker progressTracker;
+
     @Value("${ai.storage.base-path:./__AI__}")
     private String aiStorageBasePath;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final Map<String, Map<String, Object>> progressMap = new ConcurrentHashMap<>();
+
+    public Map<String, Object> getProgress(String taskId) {
+        if (progressTracker != null) {
+            return progressTracker.getProgress(taskId);
+        }
+        if (StringUtils.isBlank(taskId)) return Collections.emptyMap();
+        return progressMap.getOrDefault(taskId, Collections.emptyMap());
+    }
+
+    private void recordProgress(String taskId, String phase, String line) {
+        if (progressTracker != null) {
+            progressTracker.record(taskId, phase, line);
+            return;
+        }
+        if (StringUtils.isBlank(taskId)) return;
+        Map<String, Object> state = progressMap.computeIfAbsent(taskId, k -> {
+            Map<String, Object> m = new ConcurrentHashMap<>();
+            m.put("steps", Collections.synchronizedList(new ArrayList<String>()));
+            m.put("done", false);
+            m.put("error", "");
+            return m;
+        });
+        state.put("currentPhase", phase);
+        String ts = new SimpleDateFormat("HH:mm:ss").format(new Date());
+        @SuppressWarnings("unchecked")
+        List<String> steps = (List<String>) state.get("steps");
+        steps.add("[" + ts + "] " + line);
+    }
+
+    private void finishProgress(String taskId, String phase, String error) {
+        if (progressTracker != null) {
+            progressTracker.finish(taskId, phase, error);
+            return;
+        }
+        if (StringUtils.isBlank(taskId)) return;
+        Map<String, Object> state = progressMap.get(taskId);
+        if (state != null) {
+            state.put("currentPhase", phase);
+            state.put("done", true);
+            if (StringUtils.isNotBlank(error)) {
+                state.put("error", error);
+            }
+        }
+    }
 
     public AiProjectDTO createProjectAndGenerateMatrix(String songId, String hintTitle, String hintArtist, String preferredEngine) {
-        return createProjectAndGenerateMatrix(songId, hintTitle, hintArtist, preferredEngine, null, null);
+        return createProjectAndGenerateMatrix(songId, hintTitle, hintArtist, preferredEngine, null, null, null);
     }
 
     public AiProjectDTO createProjectAndGenerateMatrix(String songId, String hintTitle, String hintArtist, String preferredEngine,
                                                       List<String> selectedModels, List<String> selectedVersions) {
+        return createProjectAndGenerateMatrix(songId, hintTitle, hintArtist, preferredEngine, selectedModels, selectedVersions, null);
+    }
+
+    public AiProjectDTO createProjectAndGenerateMatrix(String songId, String hintTitle, String hintArtist, String preferredEngine,
+                                                      List<String> selectedModels, List<String> selectedVersions, String taskId) {
         // 1. 规范化选择的模型与版本
         List<String> models = (selectedModels != null && !selectedModels.isEmpty())
                 ? selectedModels
@@ -65,7 +120,9 @@ public class AiPromptMatrixService {
 
         // 2. 真实逆向解构原曲特征
         String engineType = StringUtils.isNotBlank(preferredEngine) ? preferredEngine : "LOCAL_AGY";
+        recordProgress(taskId, "读取原曲特征与乐理上下文...", "开始读取《" + (StringUtils.isNotBlank(hintTitle) ? hintTitle : songId) + "》特征 (引擎: " + engineType + ")");
         AiSongAnalysisDTO analysis = songAnalysisService.analyzeSong(songId, hintTitle, hintArtist, engineType);
+        recordProgress(taskId, "原曲特征就绪，准备启动编曲推演...", "✓ 原曲特征就绪: " + analysis.getEstimatedKey() + " · " + analysis.getEstimatedBpm() + " BPM");
 
         // 3. 初始化工程元数据与目录
         String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
@@ -87,13 +144,24 @@ public class AiPromptMatrixService {
 
         for (String vKey : versions) {
             String vLabel = normalizeVersionLabel(vKey);
+            String vName = getVersionName(vLabel);
             String vPrompt = buildVersionBriefingPrompt(analysis, vLabel);
             log.info("🎵 [AI Studio] 正在为版本 [{}] 启动独立会话创作...", vLabel);
+            recordProgress(taskId, "正在调用 " + engineType + " 推演【" + vName + "】...", "⏳ 正在调用 " + engineType + " 思考【" + vName + "】...");
 
+            long vStart = System.currentTimeMillis();
             AiEngineResponse vResp = engineRouter.execute(vPrompt, null, "high", engineType);
+            double sec = (System.currentTimeMillis() - vStart) / 1000.0;
             String respText = (vResp != null && vResp.isSuccess()) ? vResp.getResponseText() : "";
             String convId = (vResp != null && vResp.getConversationId() != null) ? vResp.getConversationId() : UUID.randomUUID().toString();
             versionSessionMap.put(vLabel, convId);
+
+            if (vResp != null && vResp.isSuccess()) {
+                recordProgress(taskId, "【" + vName + "】推演完成", String.format("✓ 【%s】完成 (耗时 %.1fs)", vName, sec));
+            } else {
+                String err = (vResp != null && StringUtils.isNotBlank(vResp.getErrorMsg())) ? vResp.getErrorMsg() : "Agent 无响应，已采用本地大师模板兜底";
+                recordProgress(taskId, "【" + vName + "】使用兜底模板", "⚠ 【" + vName + "】" + err);
+            }
 
             // 保存该版本首轮会话历史
             aiStudioRepository.saveSessionHistory(AiSessionHistoryDTO.builder()
@@ -157,19 +225,26 @@ public class AiPromptMatrixService {
         aiStudioRepository.saveVersionPlans(versionPlans);
         aiStudioRepository.saveTrackPrompts(allPrompts);
 
+        recordProgress(taskId, "全部完成", "✓ 已落盘 DB 与本地工程目录");
+        finishProgress(taskId, "全部完成", null);
+
         log.info("🎉 [AI Studio] 成功创建工程: id={}, 共 {} 首定制曲目，跨 {} 个独立 Session",
                 projectId, allPrompts.size(), versions.size());
         return projectDTO;
     }
 
     public AiProjectDTO refineProject(String projectId, String instruction, String preferredEngine) {
-        return refineProject(projectId, "V1_FIDELITY", instruction, preferredEngine);
+        return refineProject(projectId, "V1_FIDELITY", instruction, preferredEngine, null);
+    }
+
+    public AiProjectDTO refineProject(String projectId, String targetVersion, String instruction, String preferredEngine) {
+        return refineProject(projectId, targetVersion, instruction, preferredEngine, null);
     }
 
     /**
      * 多轮对话追问调优：按版本对应的独立 Session 深入追问，并实时重写音轨歌词与 Prompt
      */
-    public AiProjectDTO refineProject(String projectId, String targetVersion, String instruction, String preferredEngine) {
+    public AiProjectDTO refineProject(String projectId, String targetVersion, String instruction, String preferredEngine, String taskId) {
         AiProjectDTO project = aiStudioRepository.getProjectById(projectId);
         if (project == null) {
             throw new IllegalArgumentException("未找到 AI 工程: " + projectId);

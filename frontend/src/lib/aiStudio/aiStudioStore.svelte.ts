@@ -2,6 +2,9 @@ import { aiStudioService } from './aiStudioService';
 import type { AiChatMessage, AiProject, AiSongAnalysis, AiTrackPrompt, AiVersionPlan } from './aiStudioTypes';
 import { showToast } from '../toast.svelte';
 
+const DEFAULT_MODELS = ['YuE2-3B', 'MiniMax-Music3', 'ACE-Step-1.5'];
+const DEFAULT_VERSIONS = ['V1_FIDELITY', 'V2_FUSION', 'V3_EMOTIONAL'];
+
 class AiStudioStore {
   isOpen = $state(false);
   currentTrack = $state<{ id: string | number; name: string; artist: string } | null>(null);
@@ -12,8 +15,8 @@ class AiStudioStore {
   selectedVersion = $state<'V1_FIDELITY' | 'V2_FUSION' | 'V3_EMOTIONAL'>('V1_FIDELITY');
 
   // 模型与创意版本的勾选多选状态 (自由组合参数化)
-  selectedModels = $state<string[]>(['YuE2-3B', 'MiniMax-Music3', 'ACE-Step-1.5']);
-  selectedVersions = $state<string[]>(['V1_FIDELITY', 'V2_FUSION', 'V3_EMOTIONAL']);
+  selectedModels = $state<string[]>([...DEFAULT_MODELS]);
+  selectedVersions = $state<string[]>([...DEFAULT_VERSIONS]);
 
   engineType = $state<'LOCAL_AGY' | 'NEW_API'>('LOCAL_AGY');
 
@@ -25,7 +28,24 @@ class AiStudioStore {
   syncing = $state(false);
   error = $state<string | null>(null);
 
+  // 实时推演中间状态 (Thinking / 进度流水)
+  progressPhase = $state<string>('');
+  progressSteps = $state<string[]>([]);
+  elapsedSeconds = $state<number>(0);
+
+  // 原曲提取实时进度与预览
+  analysisPhase = $state<string>('');
+  analysisSteps = $state<string[]>([]);
+  analysisElapsedSeconds = $state<number>(0);
+  analysisLyricPreview = $state<string>('');
+  analysisPromptPreview = $state<string>('');
+
   chatMessages = $state<AiChatMessage[]>([]);
+
+  // 是否存在正在进行中的后台 AI 任务 (分析 / 矩阵生成 / 追问微调 / 模型切换)
+  hasActiveTask = $derived(
+    this.analyzing || this.generating || this.refining || this.refiningModelId !== null || this.updatingModels
+  );
 
   // 派生计划生成的总曲目数 M x N
   totalPlannedSongs = $derived(this.selectedModels.length * this.selectedVersions.length);
@@ -83,20 +103,52 @@ class AiStudioStore {
         return;
       }
       this.selectedVersions = this.selectedVersions.filter(v => v !== version);
+      if (this.selectedVersion === version && this.selectedVersions.length > 0) {
+        this.selectedVersion = this.selectedVersions[0] as 'V1_FIDELITY' | 'V2_FUSION' | 'V3_EMOTIONAL';
+      }
     } else {
       this.selectedVersions = [...this.selectedVersions, version];
+      this.selectedVersion = version as 'V1_FIDELITY' | 'V2_FUSION' | 'V3_EMOTIONAL';
     }
   }
 
-  open(track: { id: string | number; name: string; artist: string }) {
-    this.isOpen = true;
-    this.currentTrack = track;
+  private resetWorkspaceDefaults() {
     this.analysis = null;
     this.project = null;
     this.error = null;
     this.selectedVersion = 'V1_FIDELITY';
-    this.selectedModels = ['YuE2-3B', 'MiniMax-Music3', 'ACE-Step-1.5'];
-    this.selectedVersions = ['V1_FIDELITY', 'V2_FUSION', 'V3_EMOTIONAL'];
+    this.selectedModels = [...DEFAULT_MODELS];
+    this.selectedVersions = [...DEFAULT_VERSIONS];
+  }
+
+  open(track: { id: string | number; name: string; artist: string }) {
+    const incomingId = String(track.id);
+    const currentId = this.currentTrack ? String(this.currentTrack.id) : null;
+    const isSameSong = currentId !== null && currentId === incomingId;
+
+    if (this.hasActiveTask) {
+      if (isSameSong) {
+        this.isOpen = true;
+        return;
+      }
+      const activeName = this.currentTrack?.name || '上一首歌';
+      showToast(
+        `《${activeName}》的 AI 任务尚未完成（暂不支持多首并行），请等待完成后再试`,
+        'warning',
+        4500,
+        { label: '查看当前任务', onClick: () => { this.isOpen = true; } }
+      );
+      return;
+    }
+
+    if (isSameSong && (this.analysis !== null || this.project !== null)) {
+      this.isOpen = true;
+      return;
+    }
+
+    this.isOpen = true;
+    this.currentTrack = track;
+    this.resetWorkspaceDefaults();
 
     this.chatMessages = [
       {
@@ -107,12 +159,26 @@ class AiStudioStore {
       }
     ];
 
-    this.runAnalysis(String(track.id), track.name, track.artist, false);
-    this.restoreSavedProject(String(track.id));
+    this.runAnalysis(incomingId, track.name, track.artist, false);
+    this.restoreSavedProject(incomingId);
   }
 
   close() {
     this.isOpen = false;
+  }
+
+  reset() {
+    this.isOpen = false;
+    this.currentTrack = null;
+    this.resetWorkspaceDefaults();
+    this.engineType = 'LOCAL_AGY';
+    this.analyzing = this.generating = this.refining = this.updatingModels = this.syncing = false;
+    this.refiningModelId = null;
+    this.progressPhase = this.analysisPhase = this.analysisLyricPreview = this.analysisPromptPreview = '';
+    this.progressSteps = [];
+    this.analysisSteps = [];
+    this.elapsedSeconds = this.analysisElapsedSeconds = 0;
+    this.chatMessages = [];
   }
 
   setEngine(engine: 'LOCAL_AGY' | 'NEW_API') {
@@ -155,20 +221,15 @@ class AiStudioStore {
   }
 
   async reAnalyze() {
-    if (!this.currentTrack) return;
+    if (!this.currentTrack || this.hasActiveTask) return;
     await this.runAnalysis(String(this.currentTrack.id), this.currentTrack.name, this.currentTrack.artist, true);
     showToast('已重新提取原曲乐理与声学特征并更新数据库', 'success');
   }
 
   async retryFromScratch() {
-    if (!this.currentTrack) return;
+    if (!this.currentTrack || this.hasActiveTask) return;
     const track = this.currentTrack;
-    this.project = null;
-    this.analysis = null;
-    this.error = null;
-    this.selectedVersion = 'V1_FIDELITY';
-    this.selectedModels = ['YuE2-3B', 'MiniMax-Music3', 'ACE-Step-1.5'];
-    this.selectedVersions = ['V1_FIDELITY', 'V2_FUSION', 'V3_EMOTIONAL'];
+    this.resetWorkspaceDefaults();
     this.chatMessages = [
       {
         id: `retry-init-${Date.now()}`,
@@ -181,12 +242,34 @@ class AiStudioStore {
   }
 
   async runAnalysis(songId: string, title?: string, artist?: string, forceRefresh: boolean = false) {
+    if (this.analyzing) return;
     this.analyzing = true;
     this.error = null;
+    this.analysisElapsedSeconds = 0;
+    this.analysisPhase = '读取音频信息...';
+    this.analysisSteps = ['⏳ 正在读取曲目规格与缓存...'];
+    this.analysisLyricPreview = '';
+    this.analysisPromptPreview = '';
+
+    const taskId = `ana_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const secTimer = setInterval(() => {
+      this.analysisElapsedSeconds += 1;
+    }, 1000);
+    const pollTimer = setInterval(async () => {
+      try {
+        if (typeof aiStudioService.getProgress !== 'function') return;
+        const p = await aiStudioService.getProgress(taskId);
+        if (p?.currentPhase) this.analysisPhase = p.currentPhase;
+        if (Array.isArray(p?.steps) && p.steps.length > 0) this.analysisSteps = p.steps;
+        if (p?.lyricPreview !== undefined) this.analysisLyricPreview = p.lyricPreview;
+        if (p?.promptPreview !== undefined) this.analysisPromptPreview = p.promptPreview;
+      } catch {
+        // 轮询偶发失败静默忽略
+      }
+    }, 800);
+
     try {
-      this.analysis = forceRefresh
-        ? await aiStudioService.analyzeSong(songId, title, artist, this.engineType, true)
-        : await aiStudioService.analyzeSong(songId, title, artist, this.engineType);
+      this.analysis = await aiStudioService.analyzeSong(songId, title, artist, this.engineType, forceRefresh, taskId);
       this.chatMessages.push({
         id: `analysis-${Date.now()}`,
         versionLabel: 'ALL',
@@ -195,17 +278,41 @@ class AiStudioStore {
       });
     } catch (err: any) {
       this.error = err.message || '原曲特征解构失败';
+      this.analysisSteps = [...this.analysisSteps, `✗ 失败: ${this.error}`];
       showToast(this.error || '解构失败', 'error');
     } finally {
+      clearInterval(secTimer);
+      clearInterval(pollTimer);
       this.analyzing = false;
     }
   }
 
   async generateMatrix() {
-    if (!this.currentTrack) return;
+    if (!this.currentTrack || this.generating) return;
     this.generating = true;
     this.error = null;
+    this.elapsedSeconds = 0;
+    this.progressPhase = '正在连接后端并准备推演...';
+    this.progressSteps = [`[准备] 已选中 ${this.selectedVersions.length} 个方案 × ${this.selectedModels.length} 个模型，正在提交任务...`];
+
+    const taskId = `task_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const count = this.totalPlannedSongs;
+
+    const secTimer = setInterval(() => {
+      this.elapsedSeconds += 1;
+    }, 1000);
+
+    const pollTimer = setInterval(async () => {
+      try {
+        if (typeof aiStudioService.getProgress !== 'function') return;
+        const p = await aiStudioService.getProgress(taskId);
+        if (p && p.currentPhase) this.progressPhase = p.currentPhase;
+        if (p && Array.isArray(p.steps) && p.steps.length > 0) this.progressSteps = p.steps;
+      } catch {
+        // 轮询偶发失败静默忽略
+      }
+    }, 1200);
+
     try {
       this.chatMessages.push({
         id: `user-gen-${Date.now()}`,
@@ -220,21 +327,32 @@ class AiStudioStore {
         this.currentTrack.artist,
         this.engineType,
         this.selectedModels,
-        this.selectedVersions
+        this.selectedVersions,
+        taskId
       );
       this.project = res;
+      if (res.versionPlans && res.versionPlans.length > 0) {
+        const availableKeys = res.versionPlans.map(v => v.versionLabel);
+        if (!availableKeys.includes(this.selectedVersion)) {
+          this.selectedVersion = availableKeys[0] as 'V1_FIDELITY' | 'V2_FUSION' | 'V3_EMOTIONAL';
+        }
+      }
 
       this.chatMessages.push({
         id: `assistant-gen-${Date.now()}`,
         versionLabel: 'ALL',
         role: 'assistant',
-        content: `🎉 ${count} 首曲目 Prompt 矩阵与 3 套独立长篇歌词已规划完成并落盘本地！\n工程目录: \`${res.projectDir}\`\n当前每个版本都拥有独立的 agy 会话上下文，可针对各版本随时在右侧进行追问与歌词深化。`
+        content: `🎉 ${count} 首曲目已规划完成并落盘本地！\n工程目录: \`${res.projectDir}\``
       });
-      showToast(`${count} 首 Prompt 矩阵规划完成！`, 'success');
+      showToast(`${count} 首编曲方案规划完成！`, 'success');
     } catch (err: any) {
-      this.error = err.message || 'Prompt 矩阵生成失败';
+      this.error = err.message || '编曲方案生成失败';
+      this.progressPhase = '生成失败';
+      this.progressSteps = [...this.progressSteps, `✗ 错误: ${this.error}`];
       showToast(this.error || '生成失败', 'error');
     } finally {
+      clearInterval(secTimer);
+      clearInterval(pollTimer);
       this.generating = false;
     }
   }

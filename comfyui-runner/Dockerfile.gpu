@@ -1,0 +1,15 @@
+# 用于 Linux + NVIDIA GPU 主机的 ComfyUI + ACE-Step 1.5 容器镜像
+# (Apple Silicon Mac 请直接运行 scripts/start_mac.sh 以使用原生 Metal/MPS 加速)
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime
+
+WORKDIR /opt/ComfyUI
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git ffmpeg libsndfile1 && \
+    rm -rf /var/lib/apt/lists/*
+
+RUN git clone --depth 1 https://github.com/comfyanonymous/ComfyUI.git /opt/ComfyUI && \
+    pip install --no-cache-dir -r requirements.txt
+
+EXPOSE 8188
+CMD ["python", "main.py", "--listen", "0.0.0.0", "--port", "8188"]

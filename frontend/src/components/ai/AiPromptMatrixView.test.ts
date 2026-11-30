@@ -7,6 +7,9 @@ describe('AiPromptMatrixView Component Tests', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     aiStudioStore.close();
+    aiStudioStore.generating = false;
+    aiStudioStore.error = null;
+    aiStudioStore.progressSteps = [];
   });
 
   it('renders empty state placeholder when no project is loaded', () => {
@@ -72,11 +75,25 @@ describe('AiPromptMatrixView Component Tests', () => {
     // Verify V2 prompt is NOT displayed in V1 view
     expect(queryByText('Prompt for V2 MiniMax')).toBeNull();
 
-    // Switch tab to V2
-    const v2Tab = getByText('方案2 · 跨界裂变融合');
+    // Switch tab to V2 (dynamic label: 方案2 · 跨界裂变)
+    const v2Tab = getByText('方案2 · 跨界裂变');
     await fireEvent.click(v2Tab);
 
     expect(aiStudioStore.selectedVersion).toBe('V2_FUSION');
+    // Unchecked/ungenerated V3 tab should NOT be shown
+    expect(queryByText('方案3 · 极致情绪')).toBeNull();
+  });
+
+  it('shows live thinking progress steps while generating', () => {
+    aiStudioStore.generating = true;
+    aiStudioStore.progressPhase = '正在调用 LOCAL_AGY 推演【经典原味升华】...';
+    aiStudioStore.progressSteps = ['[17:10:01] ⏳ 正在调用 LOCAL_AGY 思考【经典原味升华】...'];
+    aiStudioStore.elapsedSeconds = 8;
+
+    const { getByText } = render(AiPromptMatrixView);
+    expect(getByText(/正在调用 LOCAL_AGY 推演/)).toBeDefined();
+    expect(getByText('8s')).toBeDefined();
+    expect(getByText(/正在调用 LOCAL_AGY 思考/)).toBeDefined();
   });
 
   it('copies prompt and master lyrics to clipboard and supports per-model refine', async () => {

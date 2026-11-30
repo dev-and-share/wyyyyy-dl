@@ -1,7 +1,7 @@
 <script lang="ts">
   import { aiStudioStore } from '../../lib/aiStudio/aiStudioStore.svelte';
   import { showToast } from '../../lib/toast.svelte';
-  import { Copy, Check, Sparkles, Sliders, Music, Zap, Flame, Radio, CheckSquare, Square, Wand2, Loader2, Database } from '@lucide/svelte';
+  import { Copy, Check, CheckSquare, Square, Loader2 } from '@lucide/svelte';
 
   let activePrompts = $derived(aiStudioStore.activePrompts);
   let activePlan = $derived(aiStudioStore.activeVersionPlan);
@@ -9,15 +9,34 @@
   let selectedVersion = $derived(aiStudioStore.selectedVersion);
   let updatingModels = $derived(aiStudioStore.updatingModels);
   let refiningModelId = $derived(aiStudioStore.refiningModelId);
+  let generating = $derived(aiStudioStore.generating);
+  let progressPhase = $derived(aiStudioStore.progressPhase);
+  let progressSteps = $derived(aiStudioStore.progressSteps);
+  let elapsedSeconds = $derived(aiStudioStore.elapsedSeconds);
+  let storeError = $derived(aiStudioStore.error);
 
   let copiedId = $state<string | null>(null);
   let modelInputs = $state<Record<string, string>>({});
 
-  const allVersions: Array<{ key: 'V1_FIDELITY' | 'V2_FUSION' | 'V3_EMOTIONAL'; label: string; desc: string }> = [
-    { key: 'V1_FIDELITY', label: '方案1 · 经典原味升华', desc: '48kHz 母带级高保真原味与长篇完整叙事' },
-    { key: 'V2_FUSION', label: '方案2 · 跨界裂变融合', desc: '赛博交响 / 新国风空灵Trap 激进碰撞与极速快嘴' },
-    { key: 'V3_EMOTIONAL', label: '方案3 · 极致情绪微表情', desc: '弱音钢琴独白至全管弦撕裂爆发与真声 Belting' }
+  const allVersions: Array<{ key: 'V1_FIDELITY' | 'V2_FUSION' | 'V3_EMOTIONAL'; label: string }> = [
+    { key: 'V1_FIDELITY', label: '方案1 · 经典原味' },
+    { key: 'V2_FUSION', label: '方案2 · 跨界裂变' },
+    { key: 'V3_EMOTIONAL', label: '方案3 · 极致情绪' }
   ];
+
+  let visibleVersions = $derived.by(() => {
+    if (project) {
+      const existing = new Set<string>([
+        ...(project.versionPlans?.map(v => v.versionLabel) || []),
+        ...(project.trackPrompts?.map(t => t.versionLabel) || [])
+      ]);
+      const matched = allVersions.filter(v => existing.has(v.key));
+      return matched.length > 0 ? matched : allVersions;
+    }
+    const selected = new Set(aiStudioStore.selectedVersions);
+    const matched = allVersions.filter(v => selected.has(v.key));
+    return matched.length > 0 ? matched : allVersions;
+  });
 
   const availableModels = [
     { id: 'YuE2-3B', label: 'YuE2-3B' },
@@ -43,10 +62,10 @@
 </script>
 
 <div class="flex flex-col h-full bg-neutral-900/55 rounded-2xl p-4 border border-white/10 text-xs text-neutral-300 overflow-hidden">
-  <!-- 顶部：Tab 切换歌词与编曲方案 -->
+  <!-- 顶部：动态 Tab 切换 (严格匹配已选/已生成方案) -->
   <div class="flex items-center justify-between pb-3 border-b border-white/10 gap-2 shrink-0">
     <div class="flex items-center gap-1 p-1 bg-black/40 rounded-xl border border-white/5">
-      {#each allVersions as v}
+      {#each visibleVersions as v}
         <button
           type="button"
           class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer {selectedVersion === v.key
@@ -61,10 +80,36 @@
   </div>
 
   <!-- 主体区 -->
-  {#if !project}
+  {#if generating}
+    <div class="flex-1 flex flex-col justify-center p-6 max-w-xl mx-auto w-full gap-3">
+      <div class="flex items-center justify-between text-xs text-zinc-200 font-medium">
+        <span class="flex items-center gap-2">
+          <Loader2 size={14} class="animate-spin text-zinc-300" />
+          <span>{progressPhase || '正在调用 Agent 推演编曲方案...'}</span>
+        </span>
+        <span class="font-mono text-[11px] text-zinc-400">{elapsedSeconds}s</span>
+      </div>
+      <div class="bg-black/45 border border-white/10 rounded-xl p-3 font-mono text-[11px] text-zinc-300 space-y-1.5 max-h-64 overflow-y-auto">
+        {#each progressSteps as step}
+          <div class="leading-relaxed">{step}</div>
+        {/each}
+      </div>
+    </div>
+  {:else if !project}
     <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-zinc-500 gap-2">
-      <div class="font-medium text-zinc-300">尚未生成方案</div>
-      <div class="text-[11px] max-w-xs">在左侧点击「生成编曲方案」开始创作</div>
+      {#if storeError}
+        <div class="font-medium text-rose-400">生成失败：{storeError}</div>
+        {#if progressSteps.length > 0}
+          <div class="bg-black/45 border border-rose-500/20 rounded-xl p-3 font-mono text-[11px] text-zinc-400 text-left max-w-lg w-full space-y-1">
+            {#each progressSteps as step}
+              <div>{step}</div>
+            {/each}
+          </div>
+        {/if}
+      {:else}
+        <div class="font-medium text-zinc-300">尚未生成方案</div>
+        <div class="text-[11px] max-w-xs">在左侧点击「生成编曲方案」开始创作</div>
+      {/if}
     </div>
   {:else if !activePlan}
     <div class="flex-1 flex flex-col items-center justify-center text-center p-8 text-zinc-500 gap-2">

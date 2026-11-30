@@ -50,6 +50,7 @@ public class AiStudioController {
         private String engineType; // LOCAL_AGY, NEW_API
         private List<String> selectedModels;
         private List<String> selectedVersions;
+        private String taskId;
     }
 
     @Data
@@ -58,6 +59,7 @@ public class AiStudioController {
         private String versionLabel; // V1_FIDELITY, V2_FUSION, V3_EMOTIONAL
         private String instruction;
         private String engineType;
+        private String taskId;
     }
 
     @Data
@@ -82,9 +84,10 @@ public class AiStudioController {
             @RequestParam(value = "title", required = false) String title,
             @RequestParam(value = "artist", required = false) String artist,
             @RequestParam(value = "engineType", required = false) String engineType,
-            @RequestParam(value = "forceRefresh", defaultValue = "false") boolean forceRefresh) {
+            @RequestParam(value = "forceRefresh", defaultValue = "false") boolean forceRefresh,
+            @RequestParam(value = "taskId", required = false) String taskId) {
         try {
-            AiSongAnalysisDTO dto = songAnalysisService.analyzeSong(songId, title, artist, engineType, forceRefresh);
+            AiSongAnalysisDTO dto = songAnalysisService.analyzeSong(songId, title, artist, engineType, forceRefresh, taskId);
             return RespEntity.apply(CommonRespInfo.SUCCESS.getCode(), "分析完成", dto);
         } catch (Exception e) {
             log.error("❌ 原曲逆向解构失败: songId={}", songId, e);
@@ -103,12 +106,20 @@ public class AiStudioController {
         try {
             AiProjectDTO project = promptMatrixService.createProjectAndGenerateMatrix(
                     req.getSongId(), req.getTitle(), req.getArtist(), req.getEngineType(),
-                    req.getSelectedModels(), req.getSelectedVersions());
+                    req.getSelectedModels(), req.getSelectedVersions(), req.getTaskId());
             return RespEntity.apply(CommonRespInfo.SUCCESS.getCode(), "生成曲目规划矩阵成功", project);
         } catch (Exception e) {
             log.error("❌ 生成 Prompt 矩阵失败", e);
             return RespEntity.apply(CommonRespInfo.SERVICE_EXECUTION_ERROR.getCode(), "生成失败: " + e.getMessage(), null);
         }
+    }
+
+    /**
+     * 2.1 查询实时推演进度 (Thinking / 中间状态流水)
+     */
+    @GetMapping("/progress/{taskId}")
+    public RespEntity<Map<String, Object>> getTaskProgress(@PathVariable("taskId") String taskId) {
+        return RespEntity.apply(CommonRespInfo.SUCCESS.getCode(), "ok", promptMatrixService.getProgress(taskId));
     }
 
     /**

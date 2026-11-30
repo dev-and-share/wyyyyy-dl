@@ -129,6 +129,7 @@
   $effect(() => {
     if (track?.id && track.id !== lastTrackId) {
       lastTrackId = track.id;
+      fetchedLyric = '';
       isUserInteracting = false;
       isDragging = false;
       clearTimeout(resumeTimer);
@@ -171,9 +172,10 @@
     if (!t || t.lyric) return;
     const numId = Number(t.id);
     if (isNaN(numId) || numId <= 0 || String(t.id).startsWith('mf_')) return;
+    const targetId = t.id;
     try {
       const j = await api.songV1(String(t.id), 'lossless');
-      if (j?.data?.lyric) {
+      if (j?.data?.lyric && track?.id === targetId) {
         fetchedLyric = j.data.lyric;
         t.lyric = j.data.lyric;
       }

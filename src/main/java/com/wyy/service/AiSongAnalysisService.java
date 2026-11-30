@@ -8,6 +8,7 @@ import com.wyy.models.dtos.AiSongAnalysisDTO;
 import com.wyy.models.dtos.DownloadHistoryItem;
 import com.wyy.service.ai.AiEngineResponse;
 import com.wyy.service.ai.AiEngineRouter;
+import com.wyy.service.ai.AiTaskProgressTracker;
 import com.wyy.utils.TagUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -37,6 +38,9 @@ public class AiSongAnalysisService {
     @Autowired
     private AiEngineRouter engineRouter;
 
+    @Autowired(required = false)
+    private AiTaskProgressTracker progressTracker;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private static final Pattern LRC_TIME_TAG_PATTERN = Pattern.compile("\\[\\d{2}:\\d{2}[\\.:]?\\d{0,3}\\]");
@@ -59,14 +63,29 @@ public class AiSongAnalysisService {
      * 对指定歌曲进行多维逆向解构分析，支持 forceRefresh 强制重新提取 (Retry)
      */
     public AiSongAnalysisDTO analyzeSong(String songId, String hintTitle, String hintArtist, String preferredEngine, boolean forceRefresh) {
+        return analyzeSong(songId, hintTitle, hintArtist, preferredEngine, forceRefresh, null);
+    }
+
+    /**
+     * 对指定歌曲进行多维逆向解构分析，支持 forceRefresh 与 taskId 实时进度追踪
+     */
+    public AiSongAnalysisDTO analyzeSong(String songId, String hintTitle, String hintArtist, String preferredEngine, boolean forceRefresh, String taskId) {
         if (!forceRefresh && aiStudioRepository != null && StringUtils.isNotBlank(songId)) {
             AiSongAnalysisDTO cached = aiStudioRepository.getSongAnalysisBySongId(songId);
             if (cached != null) {
                 log.info("📦 [AI Analysis DB] 命中已保存的原曲解构记录: songId={}, title={}", songId, cached.getTitle());
+                if (progressTracker != null) {
+                    progressTracker.attachPreview(taskId, cached.getLyric(), cached.getPromptUsed());
+                    progressTracker.record(taskId, "命中本地 DB 缓存", "✓ 命中已保存的原曲特征缓存");
+                    progressTracker.finish(taskId, "完成", null);
+                }
                 return cached;
             }
         }
         String title = StringUtils.isNotBlank(hintTitle) ? hintTitle : "未知曲目";
+        if (progressTracker != null) {
+            progressTracker.record(taskId, "读取音频规格与歌词...", "⏳ 读取《" + title + "》音频标签与在线歌词...");
+        }
         String artist = StringUtils.isNotBlank(hintArtist) ? hintArtist : "未知艺术家";
         String album = "单曲 / 专辑";
         Integer duration = 180;
@@ -147,7 +166,21 @@ public class AiSongAnalysisService {
 
         // 3. 歌词清洗与真实 AI 乐理逆向解构
         String cleanLyric = cleanLyricText(lyricRaw);
-        GenreProfile profile = performAiMusicAnalysis(title, artist, album, format, bitrate, sampleRate, duration, cleanLyric, preferredEngine);
+        String analysisPrompt = buildAnalysisPrompt(title, artist, album, format, bitrate, sampleRate, duration, cleanLyric);
+        if (progressTracker != null) {
+            progressTracker.attachPreview(taskId, cleanLyric, analysisPrompt);
+            String lyricStat = StringUtils.isNotBlank(cleanLyric) ? ("已提取歌词 (" + cleanLyric.length() + " 字)") : "未检测到歌词 (纯器乐/标题分析)";
+            progressTracker.record(taskId, "正在调用 " + (StringUtils.isNotBlank(preferredEngine) ? preferredEngine : "LOCAL_AGY") + " 推理...",
+                    "✓ 规格: " + format.toUpperCase() + " " + bitrate + "k / " + lyricStat);
+            progressTracker.record(taskId, "Agent 思考中...", "⏳ 正在调用 " + (StringUtils.isNotBlank(preferredEngine) ? preferredEngine : "LOCAL_AGY") + " 分析调性、BPM 与配器...");
+        }
+        long aiStart = System.currentTimeMillis();
+        GenreProfile profile = performAiMusicAnalysis(title, artist, album, cleanLyric, analysisPrompt, preferredEngine);
+        if (progressTracker != null) {
+            double sec = (System.currentTimeMillis() - aiStart) / 1000.0;
+            progressTracker.record(taskId, "原曲解构完成", String.format("✓ 识别为 %s · %d BPM (耗时 %.1fs)", profile.estimatedKey, profile.estimatedBpm, sec));
+            progressTracker.finish(taskId, "完成", null);
+        }
 
         String structure = StringUtils.isNotBlank(profile.lyricStructure) ? profile.lyricStructure : detectLyricStructure(cleanLyric);
         String summary = StringUtils.isNotBlank(profile.customSummary) ? profile.customSummary : String.format(
@@ -186,6 +219,7 @@ public class AiSongAnalysisService {
                 .estimatedBpm(profile.estimatedBpm)
                 .estimatedKey(profile.estimatedKey)
                 .analysisSummary(summary)
+                .promptUsed(analysisPrompt)
                 .build();
 
         if (aiStudioRepository != null && StringUtils.isNotBlank(songId)) {
@@ -195,10 +229,9 @@ public class AiSongAnalysisService {
         return result;
     }
 
-    private GenreProfile performAiMusicAnalysis(String title, String artist, String album, String format,
-                                                Integer bitrate, Integer sampleRate, Integer duration,
-                                                String cleanLyric, String preferredEngine) {
-        String prompt = String.format(
+    private String buildAnalysisPrompt(String title, String artist, String album, String format,
+                                        Integer bitrate, Integer sampleRate, Integer duration, String cleanLyric) {
+        return String.format(
                 "你是一位殿堂级音乐制作人、音乐理论家与声学分析总监。请对以下参考歌曲进行极其专业、精确的深度逆向解构分析：\n" +
                 "【原曲基本信息】\n" +
                 "- 曲名：《%s》\n" +
@@ -234,6 +267,10 @@ public class AiSongAnalysisService {
                 duration / 60, duration % 60,
                 StringUtils.abbreviate(cleanLyric, 800)
         );
+    }
+
+    private GenreProfile performAiMusicAnalysis(String title, String artist, String album,
+                                                String cleanLyric, String prompt, String preferredEngine) {
 
         String engine = StringUtils.isNotBlank(preferredEngine) ? preferredEngine : "LOCAL_AGY";
         try {

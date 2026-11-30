@@ -169,7 +169,8 @@ public class AnalysisService {
                     dto.setAr_name(parsedAr);
                 }
             }
-            dto.setLyric(lyricJson != null && lyricJson.getJSONObject("lrc") != null ? lyricJson.getJSONObject("lrc").getString("lyric") : "");
+            String rawLyric = lyricJson != null && lyricJson.getJSONObject("lrc") != null ? lyricJson.getJSONObject("lrc").getString("lyric") : "";
+            dto.setLyric(com.wyy.utils.LyricUtils.sanitizeLyric(rawLyric));
             dto.setTlyric(lyricJson != null && lyricJson.containsKey("tlyric") && lyricJson.getJSONObject("tlyric") != null ? lyricJson.getJSONObject("tlyric").getString("lyric") : null);
             dto.setId(id);
 

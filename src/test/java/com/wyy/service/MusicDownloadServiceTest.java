@@ -57,5 +57,22 @@ public class MusicDownloadServiceTest {
         service.asyncDownloadOnPlay(999988L, "歌单", "专辑", "歌曲");
         Assertions.assertNull(MusicDownloadService.downloadTasks.get(999988L), "当 asyncOnPlayEnabled=false 时，绝对不能向下载队列提交任务，防止 Lambda 响应后 MicroVM 冻结");
     }
+
+    @Test
+    @DisplayName("占位或空歌词过滤校验：禁止保存 [00:00.00]暂无歌词 与空文件")
+    public void testLyricPlaceholderSanitization() {
+        Assertions.assertTrue(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty(null));
+        Assertions.assertTrue(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty(""));
+        Assertions.assertTrue(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("   \n "));
+        Assertions.assertTrue(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("[00:00.00]"));
+        Assertions.assertTrue(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("[00:00.00]暂无歌词"));
+        Assertions.assertTrue(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("[00:00.000] 暂无歌词。"));
+        Assertions.assertTrue(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("暂无歌词"));
+        Assertions.assertEquals("", com.wyy.utils.LyricUtils.sanitizeLyric("[00:00.00]暂无歌词"));
+
+        // Valid lyrics & instrumental notices must be preserved
+        Assertions.assertFalse(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("[00:05.00]纯音乐，请欣赏"));
+        Assertions.assertFalse(com.wyy.utils.LyricUtils.isPlaceholderOrEmpty("[00:00.00] 作词 : 周杰伦\n[00:10.00] 故事的小黄花"));
+    }
 }
 

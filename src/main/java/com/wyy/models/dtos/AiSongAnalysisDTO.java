@@ -28,4 +28,5 @@ public class AiSongAnalysisDTO {
     private Integer estimatedBpm;
     private String estimatedKey;
     private String analysisSummary;
+    private String promptUsed;
 }

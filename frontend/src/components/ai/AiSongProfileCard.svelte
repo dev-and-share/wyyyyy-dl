@@ -1,6 +1,7 @@
 <script lang="ts">
   import { aiStudioStore } from '../../lib/aiStudio/aiStudioStore.svelte';
-  import { Loader2, Sparkles, Cpu, Globe, Disc, CheckSquare, Square, RotateCcw } from '@lucide/svelte';
+  import AiAnalysisDetailModal from './AiAnalysisDetailModal.svelte';
+  import { Loader2, Sparkles, Cpu, Globe, Disc, CheckSquare, Square, RotateCcw, FileText } from '@lucide/svelte';
 
   let analysis = $derived(aiStudioStore.analysis);
   let analyzing = $derived(aiStudioStore.analyzing);
@@ -8,6 +9,15 @@
   let project = $derived(aiStudioStore.project);
   let engineType = $derived(aiStudioStore.engineType);
   let plannedCount = $derived(aiStudioStore.totalPlannedSongs);
+
+  let showDetailModal = $state(false);
+  let showAnalysisLiveDetail = $state(false);
+
+  let analysisPhase = $derived(aiStudioStore.analysisPhase);
+  let analysisSteps = $derived(aiStudioStore.analysisSteps);
+  let analysisElapsedSeconds = $derived(aiStudioStore.analysisElapsedSeconds);
+  let analysisLyricPreview = $derived(aiStudioStore.analysisLyricPreview);
+  let analysisPromptPreview = $derived(aiStudioStore.analysisPromptPreview);
 
   const availableModels = [
     { id: 'YuE2-3B', label: 'YuE2-3B' },
@@ -107,23 +117,56 @@
         <span>原曲特征</span>
       </span>
       {#if analysis}
-        <button
-          type="button"
-          class="text-[10px] text-zinc-400 hover:text-white flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition-colors disabled:opacity-40"
-          disabled={analyzing}
-          onclick={() => aiStudioStore.reAnalyze()}
-          title="重新提取原曲特征"
-        >
-          <RotateCcw size={10} class={analyzing ? 'animate-spin' : ''} />
-          <span>重新提取</span>
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            class="text-[10px] text-zinc-400 hover:text-white flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition-colors"
+            onclick={() => { showDetailModal = true; }}
+            title="查看传入歌词、实际 Prompt 与完整报告"
+          >
+            <FileText size={10} />
+            <span>详情</span>
+          </button>
+          <button
+            type="button"
+            class="text-[10px] text-zinc-400 hover:text-white flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition-colors disabled:opacity-40"
+            disabled={analyzing}
+            onclick={() => aiStudioStore.reAnalyze()}
+            title="重新提取原曲特征"
+          >
+            <RotateCcw size={10} class={analyzing ? 'animate-spin' : ''} />
+            <span>重新提取</span>
+          </button>
+        </div>
       {/if}
     </div>
 
     {#if analyzing}
-      <div class="flex-1 flex flex-col items-center justify-center py-6 text-zinc-400 gap-2 bg-zinc-900/30 rounded-xl border border-white/5">
-        <Loader2 size={18} class="animate-spin text-zinc-300" />
-        <span class="text-[10px]">提取中...</span>
+      <div class="flex-1 flex flex-col p-3 gap-2 bg-zinc-900/30 rounded-xl border border-white/5 min-h-0">
+        <div class="flex items-center justify-between text-[11px] text-zinc-200 shrink-0">
+          <span class="flex items-center gap-1.5">
+            <Loader2 size={12} class="animate-spin" />
+            <span>{analysisPhase || '提取中...'}</span>
+          </span>
+          <span class="font-mono text-zinc-400 text-[10px]">{analysisElapsedSeconds}s</span>
+        </div>
+        {#if analysisSteps.length > 0}
+          <div class="font-mono text-[10px] text-zinc-400 space-y-1 overflow-y-auto flex-1">
+            {#each analysisSteps as step}
+              <div class="leading-relaxed">{step}</div>
+            {/each}
+          </div>
+        {/if}
+        {#if analysisLyricPreview || analysisPromptPreview}
+          <button
+            type="button"
+            class="shrink-0 text-[10px] text-zinc-400 hover:text-white flex items-center gap-1 px-2 py-1 rounded bg-white/5 hover:bg-white/10 border border-white/10 cursor-pointer transition-colors self-start"
+            onclick={() => { showAnalysisLiveDetail = true; }}
+          >
+            <FileText size={9} />
+            <span>预览详情</span>
+          </button>
+        {/if}
       </div>
     {:else if analysis}
       <div class="flex-1 space-y-1.5 bg-zinc-900/40 p-2.5 rounded-xl border border-white/5 overflow-y-auto text-[11px]">
@@ -180,3 +223,20 @@
     {/if}
   </button>
 </div>
+
+{#if analysis}
+  <AiAnalysisDetailModal
+    open={showDetailModal}
+    {analysis}
+    onClose={() => { showDetailModal = false; }}
+  />
+{/if}
+
+{#if showAnalysisLiveDetail}
+  <AiAnalysisDetailModal
+    open={showAnalysisLiveDetail}
+    promptPreview={analysisPromptPreview}
+    lyricPreview={analysisLyricPreview}
+    onClose={() => { showAnalysisLiveDetail = false; }}
+  />
+{/if}

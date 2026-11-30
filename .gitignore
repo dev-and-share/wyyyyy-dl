@@ -67,3 +67,9 @@ terraform.rc
 !.agents/tmp/.gitkeep
 node_modules/
 .hmcl/
+
+### ComfyUI Runner ###
+comfyui-runner/models/
+comfyui-runner/outputs/
+comfyui-runner/.venv/
+comfyui-runner/**/__pycache__/

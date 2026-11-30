@@ -17,8 +17,31 @@ services:
       - EXTERNAL_LIBRARY_HOST_PATH=${EXTERNAL_LIBRARY_HOST_PATH}
       - EXTERNAL_LIBRARY_CONTAINER_PATH=${EXTERNAL_LIBRARY_CONTAINER_PATH}
       - EXTERNAL_LIBRARY_PATHS=${EXTERNAL_LIBRARY_PATHS}
+      # Mac 宿主机原生 ComfyUI 走 host.docker.internal:8188；Linux GPU 环境可覆盖为 http://comfyui:8188
+      - COMFYUI_BASE_URL=${COMFYUI_BASE_URL:-http://host.docker.internal:8188}
     volumes:
       # 读取 .env 配置文件中的 HOST_DOWNLOAD_PATH
       - ${HOST_DOWNLOAD_PATH}:/media/music
       # 一个外部曲库根目录，可在其下自由增减子目录；仅以只读方式提供给容器
       - ${EXTERNAL_LIBRARY_HOST_PATH}:${EXTERNAL_LIBRARY_CONTAINER_PATH}:ro
+
+  comfyui:
+    profiles: ["gpu"]
+    build:
+      context: ./comfyui-runner
+      dockerfile: Dockerfile.gpu
+    image: wyy-comfyui-acestep:latest
+    container_name: wyy-comfyui
+    restart: unless-stopped
+    ports:
+      - "8188:8188"
+    volumes:
+      - ./comfyui-runner/models:/opt/ComfyUI/models
+      - ./comfyui-runner/outputs:/opt/ComfyUI/output
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

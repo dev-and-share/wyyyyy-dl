@@ -254,13 +254,18 @@ public class MusicDownloadService implements InitializingBean {
 			TagUtils.setTags(file, analysisSingleMusic.getName(), analysisSingleMusic.getAr_name(),
 					analysisSingleMusic.getAl_name());
 			log.info("将歌曲: {} 写入目录: {} 已完成!", fileName, dir);
-			try {
-				log.info("开始将歌词: {} 写入目录: {}", fileName, dir);
-				FileUtils.writeToFile(Paths.get(dir, fileName + ".lrc"),
-						analysisSingleMusic.getLyric().getBytes("UTF-8"));
-				log.info("将歌词: {} 写入目录: {} 已完成!", fileName, dir);
-			} catch (UnsupportedEncodingException e) {
-				e.printStackTrace();
+			String lyricContent = com.wyy.utils.LyricUtils.sanitizeLyric(analysisSingleMusic.getLyric());
+			if (!lyricContent.isEmpty()) {
+				try {
+					log.info("开始将歌词: {} 写入目录: {}", fileName, dir);
+					FileUtils.writeToFile(Paths.get(dir, fileName + ".lrc"),
+							lyricContent.getBytes("UTF-8"));
+					log.info("将歌词: {} 写入目录: {} 已完成!", fileName, dir);
+				} catch (UnsupportedEncodingException e) {
+					e.printStackTrace();
+				}
+			} else {
+				log.info("Skip writing .lrc file for {} due to empty or placeholder lyric", fileName);
 			}
 			taskStatus.setStatus("SUCCESS");
 			taskStatus.setFilePath(file.getAbsolutePath());
@@ -518,7 +523,7 @@ public class MusicDownloadService implements InitializingBean {
 
 				TagUtils.setTags(file, trackName, artist, album);
 
-				if (StringUtils.isNotBlank(request.getLyric())) {
+				if (!com.wyy.utils.LyricUtils.isPlaceholderOrEmpty(request.getLyric())) {
 					try {
 						FileUtils.writeToFile(Paths.get(dir, fileName + ".lrc"), request.getLyric().getBytes("UTF-8"));
 					} catch (Exception ignored) {}

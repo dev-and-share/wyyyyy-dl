@@ -31,13 +31,15 @@ export const aiStudioService = {
     title?: string,
     artist?: string,
     engineType: string = 'LOCAL_AGY',
-    forceRefresh: boolean = false
+    forceRefresh: boolean = false,
+    taskId?: string
   ): Promise<AiSongAnalysis> {
     const params = new URLSearchParams({ songId });
     if (title) params.append('title', title);
     if (artist) params.append('artist', artist);
     if (engineType) params.append('engineType', engineType);
     if (forceRefresh) params.append('forceRefresh', 'true');
+    if (taskId) params.append('taskId', taskId);
     return request<AiSongAnalysis>(`/v3/ai/analyze?${params.toString()}`);
   },
 
@@ -47,12 +49,31 @@ export const aiStudioService = {
     artist?: string,
     engineType: string = 'LOCAL_AGY',
     selectedModels?: string[],
-    selectedVersions?: string[]
+    selectedVersions?: string[],
+    taskId?: string
   ): Promise<AiProject> {
     return request<AiProject>('/v3/ai/generate', {
       method: 'POST',
-      body: JSON.stringify({ songId, title, artist, engineType, selectedModels, selectedVersions })
+      body: JSON.stringify({ songId, title, artist, engineType, selectedModels, selectedVersions, taskId })
     });
+  },
+
+  async getProgress(taskId: string): Promise<{
+    currentPhase?: string;
+    steps?: string[];
+    done?: boolean;
+    error?: string;
+    lyricPreview?: string;
+    promptPreview?: string;
+  }> {
+    return request<{
+      currentPhase?: string;
+      steps?: string[];
+      done?: boolean;
+      error?: string;
+      lyricPreview?: string;
+      promptPreview?: string;
+    }>(`/v3/ai/progress/${encodeURIComponent(taskId)}`);
   },
 
   async refineProject(

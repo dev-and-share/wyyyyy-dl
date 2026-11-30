@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { aiStudioStore } from './aiStudioStore.svelte';
 import { aiStudioService } from './aiStudioService';
+import * as toastModule from '../toast.svelte';
 
 describe('AI Studio Store Contracts (Svelte 5 Runes)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    aiStudioStore.close();
+    aiStudioStore.reset();
   });
 
   it('initializes in closed state with LOCAL_AGY engine by default', () => {
@@ -61,7 +62,7 @@ describe('AI Studio Store Contracts (Svelte 5 Runes)', () => {
 
     expect(aiStudioStore.isOpen).toBe(true);
     expect(aiStudioStore.currentTrack?.name).toBe('夜曲');
-    expect(spyAnalyze).toHaveBeenCalledWith('12345', '夜曲', '周杰伦', 'LOCAL_AGY');
+    expect(spyAnalyze).toHaveBeenCalledWith('12345', '夜曲', '周杰伦', 'LOCAL_AGY', false, expect.any(String));
 
     // 等待异步分析完成
     await vi.waitFor(() => expect(aiStudioStore.analyzing).toBe(false));
@@ -221,5 +222,100 @@ describe('AI Studio Store Contracts (Svelte 5 Runes)', () => {
 
     expect(aiStudioStore.project.renderedAssets?.length).toBe(9);
     expect(aiStudioStore.project.status).toBe('COMPLETED');
+  });
+
+  it('continues existing task without duplicate request when reopening the same song while analyzing', async () => {
+    let resolveAnalyze!: (value: any) => void;
+    const pendingPromise = new Promise(resolve => {
+      resolveAnalyze = resolve;
+    });
+    const spyAnalyze = vi.spyOn(aiStudioService, 'analyzeSong').mockReturnValue(pendingPromise as any);
+
+    aiStudioStore.open({ id: 186016, name: '晴天', artist: '周杰伦' });
+    expect(aiStudioStore.isOpen).toBe(true);
+    expect(aiStudioStore.analyzing).toBe(true);
+    expect(spyAnalyze).toHaveBeenCalledTimes(1);
+
+    // 模拟点击“收起”面板，后台继续分析
+    aiStudioStore.close();
+    expect(aiStudioStore.isOpen).toBe(false);
+    expect(aiStudioStore.analyzing).toBe(true);
+
+    // 再次点开同一首歌：应直接恢复界面并继续当前任务，不发起新请求
+    aiStudioStore.open({ id: 186016, name: '晴天', artist: '周杰伦' });
+    expect(aiStudioStore.isOpen).toBe(true);
+    expect(spyAnalyze).toHaveBeenCalledTimes(1);
+
+    resolveAnalyze({
+      refSongId: '186016',
+      title: '晴天',
+      artist: '周杰伦',
+      album: '叶惠美',
+      duration: 269,
+      format: 'mp3',
+      bitrate: 320,
+      sampleRate: 44100,
+      genre: 'pop',
+      lyric: '',
+      mood: '怀旧',
+      instrumentation: '木吉他',
+      estimatedBpm: 104,
+      estimatedKey: 'G Major',
+      analysisSummary: '完成'
+    });
+    await vi.waitFor(() => expect(aiStudioStore.analyzing).toBe(false));
+  });
+
+  it('preserves completed analysis when reopening the same song after background completion', async () => {
+    const mockAnalysis = {
+      refSongId: '186016',
+      title: '晴天',
+      artist: '周杰伦',
+      album: '叶惠美',
+      duration: 269,
+      format: 'mp3',
+      bitrate: 320,
+      sampleRate: 44100,
+      genre: 'pop',
+      lyric: '',
+      mood: '怀旧',
+      instrumentation: '木吉他',
+      estimatedBpm: 104,
+      estimatedKey: 'G Major',
+      analysisSummary: '完成'
+    };
+    const spyAnalyze = vi.spyOn(aiStudioService, 'analyzeSong').mockResolvedValue(mockAnalysis);
+
+    aiStudioStore.open({ id: 186016, name: '晴天', artist: '周杰伦' });
+    aiStudioStore.close();
+    await vi.waitFor(() => expect(aiStudioStore.analyzing).toBe(false));
+    expect(aiStudioStore.analysis).toEqual(mockAnalysis);
+
+    aiStudioStore.open({ id: 186016, name: '晴天', artist: '周杰伦' });
+    expect(aiStudioStore.isOpen).toBe(true);
+    expect(aiStudioStore.analysis).toEqual(mockAnalysis);
+    expect(spyAnalyze).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks opening a different song and shows warning toast while a task is in progress', () => {
+    const pendingPromise = new Promise(() => {});
+    const spyAnalyze = vi.spyOn(aiStudioService, 'analyzeSong').mockReturnValue(pendingPromise as any);
+    const spyToast = vi.spyOn(toastModule, 'showToast');
+
+    aiStudioStore.open({ id: 186016, name: '晴天', artist: '周杰伦' });
+    aiStudioStore.close();
+    expect(aiStudioStore.analyzing).toBe(true);
+
+    aiStudioStore.open({ id: 12345, name: '夜曲', artist: '周杰伦' });
+
+    expect(aiStudioStore.isOpen).toBe(false);
+    expect(aiStudioStore.currentTrack?.id).toBe(186016);
+    expect(spyAnalyze).toHaveBeenCalledTimes(1);
+    expect(spyToast).toHaveBeenCalledWith(
+      expect.stringContaining('《晴天》的 AI 任务尚未完成（暂不支持多首并行）'),
+      'warning',
+      4500,
+      expect.objectContaining({ label: '查看当前任务' })
+    );
   });
 });

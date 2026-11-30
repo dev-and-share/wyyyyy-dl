@@ -50,6 +50,23 @@ public class AnalysisServiceTest {
     }
 
     @Test
+    @DisplayName("测试 analyzeSingleSong: 自动过滤 [00:00.00]暂无歌词 占位文本")
+    public void testAnalyzeSingleSongFiltersPlaceholderLyric() throws Exception {
+        Mockito.when(neteaseAPIService.checkReady()).thenReturn(true);
+        Mockito.when(neteaseAPIService.urlV1(eq(401078307L), eq("lossless")))
+                .thenReturn("{\"data\":[{\"url\":\"http://music.163.com/song.mp3\",\"size\":9220292,\"br\":322000,\"level\":\"lossless\",\"code\":200}]}");
+        Mockito.when(neteaseAPIService.songDetail(eq(Collections.singletonList(401078307L))))
+                .thenReturn("{\"songs\":[{\"id\":401078307,\"name\":\"夜的第七章\",\"al\":{\"id\":0,\"name\":\"\"},\"ar\":[{\"id\":0,\"name\":\"\"}],\"pc\":{\"ar\":\"周杰伦\",\"alb\":\"依然范特西\"}}]}");
+        Mockito.when(neteaseAPIService.getLyric(eq(401078307L)))
+                .thenReturn("{\"lrc\":{\"lyric\":\"[00:00.00]暂无歌词\"}}");
+
+        SingleMusicAnalysisRespDTO dto = analysisService.analyzeSingleSong(401078307L, "lossless");
+
+        Assertions.assertNotNull(dto);
+        Assertions.assertEquals("", dto.getLyric());
+    }
+
+    @Test
     @DisplayName("测试 analyzePlaylist: 超大歌单多分片 CompletableFuture 并发聚合")
     public void testAnalyzePlaylistParallelBatch() throws Exception {
         Mockito.when(neteaseAPIService.checkReady()).thenReturn(true);

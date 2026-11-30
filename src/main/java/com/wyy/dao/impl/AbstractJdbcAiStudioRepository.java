@@ -101,6 +101,7 @@ public abstract class AbstractJdbcAiStudioRepository implements IAiStudioReposit
                 "estimated_bpm INT, " +
                 "estimated_key VARCHAR(64), " +
                 "analysis_summary TEXT, " +
+                "prompt_used TEXT, " +
                 "updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP" +
                 ")";
 
@@ -131,6 +132,12 @@ public abstract class AbstractJdbcAiStudioRepository implements IAiStudioReposit
 
             try {
                 stmt.executeUpdate("ALTER TABLE ai_session_history ADD COLUMN version_label VARCHAR(64)");
+            } catch (Exception ignored) {
+                // 列已存在或表刚新建，忽略
+            }
+
+            try {
+                stmt.executeUpdate("ALTER TABLE ai_song_analysis ADD COLUMN prompt_used TEXT");
             } catch (Exception ignored) {
                 // 列已存在或表刚新建，忽略
             }
@@ -413,15 +420,15 @@ public abstract class AbstractJdbcAiStudioRepository implements IAiStudioReposit
     public void saveSongAnalysis(AiSongAnalysisDTO a) {
         if (a == null || a.getRefSongId() == null) return;
         String sql = "INSERT INTO ai_song_analysis (ref_song_id, title, artist, album, duration, format, bitrate, " +
-                "sample_rate, genre, lyric, mood, instrumentation, estimated_bpm, estimated_key, analysis_summary, updated_at) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) " +
+                "sample_rate, genre, lyric, mood, instrumentation, estimated_bpm, estimated_key, analysis_summary, prompt_used, updated_at) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP) " +
                 "ON CONFLICT(ref_song_id) DO UPDATE SET " +
                 "title = excluded.title, artist = excluded.artist, album = excluded.album, " +
                 "duration = excluded.duration, format = excluded.format, bitrate = excluded.bitrate, " +
                 "sample_rate = excluded.sample_rate, genre = excluded.genre, lyric = excluded.lyric, " +
                 "mood = excluded.mood, instrumentation = excluded.instrumentation, estimated_bpm = excluded.estimated_bpm, " +
                 "estimated_key = excluded.estimated_key, analysis_summary = excluded.analysis_summary, " +
-                "updated_at = CURRENT_TIMESTAMP";
+                "prompt_used = excluded.prompt_used, updated_at = CURRENT_TIMESTAMP";
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             prepareConnection(conn);
@@ -440,6 +447,7 @@ public abstract class AbstractJdbcAiStudioRepository implements IAiStudioReposit
             ps.setObject(13, a.getEstimatedBpm());
             ps.setString(14, a.getEstimatedKey());
             ps.setString(15, a.getAnalysisSummary());
+            ps.setString(16, a.getPromptUsed());
             ps.executeUpdate();
         } catch (Exception e) {
             log.error("❌ [AI Studio DB] 保存原曲分析结果失败: songId={}", a.getRefSongId(), e);
@@ -472,6 +480,7 @@ public abstract class AbstractJdbcAiStudioRepository implements IAiStudioReposit
                             .estimatedBpm(rs.getObject("estimated_bpm") != null ? rs.getInt("estimated_bpm") : null)
                             .estimatedKey(rs.getString("estimated_key"))
                             .analysisSummary(rs.getString("analysis_summary"))
+                            .promptUsed(rs.getString("prompt_used"))
                             .build();
                 }
             }

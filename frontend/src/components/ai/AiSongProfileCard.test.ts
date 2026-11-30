@@ -8,6 +8,13 @@ describe('AiSongProfileCard Component Tests', () => {
     vi.restoreAllMocks();
     aiStudioStore.close();
     aiStudioStore.open({ id: 186016, name: '晴天', artist: '周杰伦' });
+    // 重置提取进度状态，避免测试间污染
+    aiStudioStore.analyzing = false;
+    aiStudioStore.analysisPhase = '';
+    aiStudioStore.analysisSteps = [];
+    aiStudioStore.analysisElapsedSeconds = 0;
+    aiStudioStore.analysisLyricPreview = '';
+    aiStudioStore.analysisPromptPreview = '';
   });
 
   it('renders default 3x3=9 configuration', () => {
@@ -104,9 +111,60 @@ describe('AiSongProfileCard Component Tests', () => {
     expect(spyReAnalyze).toHaveBeenCalledTimes(1);
   });
 
-  it('shows loader when analyzing is true', () => {
+  it('opens detail modal when 详情 button is clicked and switches tabs', async () => {
+    aiStudioStore.analysis = {
+      refSongId: '186016',
+      title: '晴天',
+      artist: '周杰伦',
+      album: '叶惠美',
+      duration: 269,
+      format: 'mp3',
+      bitrate: 320,
+      sampleRate: 44100,
+      genre: '03_campus_nostalgia_ballad',
+      lyric: '故事的小黄花 从出生那年就飘着',
+      mood: '轻快',
+      instrumentation: '木吉他',
+      estimatedBpm: 104,
+      estimatedKey: 'G Major',
+      analysisSummary: '完整乐理解构报告正文',
+      promptUsed: '实际发给 agy 的 Prompt 原文'
+    };
+    aiStudioStore.analyzing = false;
+
+    const { getByText } = render(AiSongProfileCard);
+    await fireEvent.click(getByText('详情'));
+
+    expect(getByText('解析细节')).toBeDefined();
+    expect(getByText('实际发给 agy 的 Prompt 原文')).toBeDefined();
+
+    await fireEvent.click(getByText('传入歌词'));
+    expect(getByText('故事的小黄花 从出生那年就飘着')).toBeDefined();
+
+    await fireEvent.click(getByText('完整报告'));
+    expect(getByText('完整乐理解构报告正文')).toBeDefined();
+  });
+
+  it('shows progress panel with phase and steps when analyzing is true', () => {
     aiStudioStore.analyzing = true;
     aiStudioStore.analysis = null;
+    aiStudioStore.analysisPhase = '调用 Agent 分析中...';
+    aiStudioStore.analysisSteps = ['⏳ 正在读取曲目规格与缓存...', '[1/3] 读取规格完成'];
+    aiStudioStore.analysisElapsedSeconds = 5;
+
+    const { getByText } = render(AiSongProfileCard);
+    expect(getByText('调用 Agent 分析中...')).toBeDefined();
+    expect(getByText('⏳ 正在读取曲目规格与缓存...')).toBeDefined();
+    expect(getByText('[1/3] 读取规格完成')).toBeDefined();
+    expect(getByText('5s')).toBeDefined();
+  });
+
+  it('shows fallback 提取中... when analyzing with no phase yet', () => {
+    aiStudioStore.analyzing = true;
+    aiStudioStore.analysis = null;
+    aiStudioStore.analysisPhase = '';
+    aiStudioStore.analysisSteps = [];
+    aiStudioStore.analysisElapsedSeconds = 0;
 
     const { getByText } = render(AiSongProfileCard);
     expect(getByText('提取中...')).toBeDefined();

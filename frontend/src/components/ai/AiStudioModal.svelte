@@ -6,11 +6,12 @@
   import AiPromptMatrixView from './AiPromptMatrixView.svelte';
   import AiChatRefineDrawer from './AiChatRefineDrawer.svelte';
   import AiAssetSyncBar from './AiAssetSyncBar.svelte';
-  import { X, Sparkles, RotateCcw } from '@lucide/svelte';
+  import { Minimize2, Sparkles, RotateCcw } from '@lucide/svelte';
 
   let isOpen = $derived(aiStudioStore.isOpen);
   let currentTrack = $derived(aiStudioStore.currentTrack);
   let analyzing = $derived(aiStudioStore.analyzing);
+  let hasActiveTask = $derived(aiStudioStore.hasActiveTask);
   let wcoVisible = $derived(layoutState.wco.visible);
   let wcoHeight = $derived(layoutState.wco.height);
 
@@ -68,7 +69,7 @@
         <button
           type="button"
           class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-xs text-neutral-300 hover:text-white transition-colors cursor-pointer border border-white/10 disabled:opacity-40"
-          disabled={analyzing}
+          disabled={hasActiveTask}
           onclick={() => aiStudioStore.retryFromScratch()}
           title="清除当前状态并重新提取乐理特征 (Retry)"
         >
@@ -78,11 +79,13 @@
 
         <button
           type="button"
-          class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-neutral-300 hover:text-white transition-colors cursor-pointer active:scale-95"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-neutral-200 hover:text-white transition-colors cursor-pointer border border-white/10 active:scale-95"
           onclick={() => aiStudioStore.close()}
-          title="关闭 (Esc)"
+          title="收起工作台，分析与创作任务将在后台继续运行 (Esc)"
+          aria-label="收起工作台"
         >
-          <X size={16} />
+          <Minimize2 size={14} />
+          <span class="hidden sm:inline">收起</span>
         </button>
       </div>
     </header>

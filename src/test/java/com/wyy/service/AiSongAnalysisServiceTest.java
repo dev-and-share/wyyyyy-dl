@@ -66,6 +66,8 @@ public class AiSongAnalysisServiceTest {
         assertEquals(104, result.getEstimatedBpm());
         assertTrue(result.getInstrumentation().contains("木吉他"));
         assertTrue(result.getMood().contains("青涩初恋"));
+        assertNotNull(result.getPromptUsed());
+        assertTrue(result.getPromptUsed().contains("晴天"));
         verify(aiStudioRepository, times(1)).saveSongAnalysis(any(AiSongAnalysisDTO.class));
     }
 

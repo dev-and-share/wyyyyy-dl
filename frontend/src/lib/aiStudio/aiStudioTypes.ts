@@ -18,6 +18,7 @@ export interface AiSongAnalysis {
   estimatedBpm: number;
   estimatedKey: string;
   analysisSummary: string;
+  promptUsed?: string;
 }
 
 export interface AiTrackPrompt {

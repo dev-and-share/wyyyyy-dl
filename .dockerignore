@@ -2,3 +2,7 @@
 frontend/node_modules
 build
 .gradle
+comfyui-runner/models
+comfyui-runner/outputs
+comfyui-runner/.venv
+__AI__
