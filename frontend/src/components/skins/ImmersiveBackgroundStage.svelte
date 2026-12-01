@@ -5,6 +5,7 @@
   import { customBgStore } from '../../lib/customBgStore.svelte';
   import { buildCinemaCornerGradient } from '../../lib/cinemaCorner';
   import { layoutState } from '../../lib/layout.svelte';
+  import { appAnimationState } from '../../lib/appAnimationState.svelte';
 
   let {
     skinId,
@@ -29,26 +30,26 @@
   <div class="absolute inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
     <div
       class="aurora-orb orb-1 absolute -top-1/4 -left-1/4 w-[55vw] h-[55vw] min-w-[380px] min-h-[380px] rounded-full blur-[90px] md:blur-[130px] opacity-60 mix-blend-screen transition-colors duration-1000"
-      style="background: var(--skin-dominant, #7c3aed); animation-play-state: {playing ? 'running' : 'paused'};"
+      style="background: var(--skin-dominant, #7c3aed); animation-play-state: {playing && appAnimationState.active ? 'running' : 'paused'};"
     ></div>
     <div
       class="aurora-orb orb-2 absolute top-1/3 -right-1/4 w-[50vw] h-[50vw] min-w-[340px] min-h-[340px] rounded-full blur-[80px] md:blur-[120px] opacity-55 mix-blend-screen transition-colors duration-1000"
-      style="background: var(--skin-accent, #db2777); animation-play-state: {playing ? 'running' : 'paused'};"
+      style="background: var(--skin-accent, #db2777); animation-play-state: {playing && appAnimationState.active ? 'running' : 'paused'};"
     ></div>
     <div
       class="aurora-orb orb-3 hidden md:block absolute -bottom-1/4 left-1/3 w-[45vw] h-[45vw] min-w-[300px] min-h-[300px] rounded-full blur-[90px] md:blur-[130px] opacity-40 mix-blend-screen transition-colors duration-1000"
-      style="background: var(--skin-muted, #2563eb); animation-play-state: {playing ? 'running' : 'paused'};"
+      style="background: var(--skin-muted, #2563eb); animation-play-state: {playing && appAnimationState.active ? 'running' : 'paused'};"
     ></div>
   </div>
 {:else if skinId === 'spring' && !hasCustomBg}
   <div class="absolute inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
     <div
       class="spring-pollen absolute -top-10 left-1/4 w-[50vw] h-[50vw] min-w-[340px] min-h-[340px] rounded-full blur-[100px] md:blur-[140px] bg-emerald-500/20 opacity-70 mix-blend-screen"
-      style="animation-play-state: {playing ? 'running' : 'paused'};"
+      style="animation-play-state: {playing && appAnimationState.active ? 'running' : 'paused'};"
     ></div>
     <div
       class="spring-pollen absolute -bottom-10 right-1/4 w-[55vw] h-[55vw] min-w-[380px] min-h-[380px] rounded-full blur-[110px] md:blur-[150px] bg-teal-400/20 opacity-60 mix-blend-screen"
-      style="animation-play-state: {playing ? 'running' : 'paused'};"
+      style="animation-play-state: {playing && appAnimationState.active ? 'running' : 'paused'};"
     ></div>
   </div>
 {:else if skinId === 'rain'}

@@ -5,6 +5,7 @@
   import { parseLrc, getActiveLyric, type LrcLine } from '../../lib/player/lyricParser';
   import type { Track } from '../../lib/types';
   import { Play, Pause } from '@lucide/svelte';
+  import { appAnimationState } from '../../lib/appAnimationState.svelte';
 
   let {
     curTrack = null,
@@ -125,7 +126,7 @@
             <img
               src={formatCoverUrl(effectiveTrack.cover, 50) || DEFAULT_VINYL_COVER}
               alt={effectiveTrack.name}
-              class="w-full h-full object-cover animate-[spin_8s_linear_infinite]"
+              class="w-full h-full object-cover {appAnimationState.active ? 'animate-[spin_8s_linear_infinite]' : ''}"
             />
             <span class="absolute w-1.5 h-1.5 rounded-full bg-[var(--bg-color)] border border-white/40 pointer-events-none" aria-hidden="true"></span>
           </div>
@@ -170,9 +171,9 @@
 
           <!-- 动感声波柱 (12px) -->
           <div class="flex items-center gap-0.5 h-3 shrink-0 px-0.5 pointer-events-none" aria-hidden="true">
-            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-3 animate-[pulse_0.6s_ease-in-out_infinite]"></span>
-            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-2 animate-[pulse_0.8s_ease-in-out_infinite_0.2s]"></span>
-            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-2.5 animate-[pulse_0.7s_ease-in-out_infinite_0.4s]"></span>
+            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-3 {appAnimationState.active ? 'animate-[pulse_0.6s_ease-in-out_infinite]' : ''}"></span>
+            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-2 {appAnimationState.active ? 'animate-[pulse_0.8s_ease-in-out_infinite_0.2s]' : ''}"></span>
+            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-2.5 {appAnimationState.active ? 'animate-[pulse_0.7s_ease-in-out_infinite_0.4s]' : ''}"></span>
           </div>
 
           <!-- 暂停按钮 (26px 舒适按压) -->

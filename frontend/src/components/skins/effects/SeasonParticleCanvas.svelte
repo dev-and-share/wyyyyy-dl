@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { SkinId } from '../skinTypes';
+  import { createAnimationGate, type AnimationGate } from '../../../lib/animationVisibility';
   import {
     sakuraTints,
     goldColors,
@@ -30,6 +32,7 @@
 
   let canvasEl: HTMLCanvasElement | null = $state(null);
   let animId = 0;
+  let gate: AnimationGate | null = null;
 
   $effect(() => {
     if (!canvasEl) return;
@@ -53,24 +56,31 @@
     resize();
     window.addEventListener('resize', resize);
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) {
-      return () => {
-        window.removeEventListener('resize', resize);
-      };
-    }
+    const startLoop = () => {
+      if (animId || !gate?.shouldRun()) return;
+      animId = requestAnimationFrame(render);
+    };
 
-    let isVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
-    const onVisibilityChange = () => {
-      isVisible = typeof document !== 'undefined' && document.visibilityState === 'visible';
-      if (isVisible) {
+    const stopLoop = () => {
+      if (animId) {
         cancelAnimationFrame(animId);
-        animId = requestAnimationFrame(render);
-      } else {
-        cancelAnimationFrame(animId);
+        animId = 0;
       }
     };
-    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    gate = createAnimationGate({
+      playing: untrack(() => playing),
+      notPlayingPolicy: 'throttle',
+      throttleFps: 20,
+      element: canvas,
+      onModeChange: (mode) => {
+        if (mode === 'stop') {
+          stopLoop();
+        } else {
+          startLoop();
+        }
+      }
+    });
 
     let currentGroundY = height - (bottomOffset || 0);
 
@@ -104,8 +114,13 @@
     const sunflowers = DEFAULT_SUNFLOWERS;
     let tick = 0;
 
-    const render = () => {
-      if (!isVisible) return;
+    const render = (time: number) => {
+      animId = 0;
+      if (!gate?.shouldRun()) return;
+      if (!gate.shouldDrawFrame(time)) {
+        startLoop();
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
       tick++;
 
@@ -445,16 +460,21 @@
         }
       }
 
-      animId = requestAnimationFrame(render);
+      startLoop();
     };
 
-    animId = requestAnimationFrame(render);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(animId);
+      stopLoop();
+      gate?.destroy();
+      gate = null;
       window.removeEventListener('resize', resize);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
+  });
+
+  $effect(() => {
+    gate?.setPlaying(playing);
   });
 </script>
 

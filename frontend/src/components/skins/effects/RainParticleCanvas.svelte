@@ -1,5 +1,15 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { audioVisualizer } from '../../../lib/player/audioVisualizer.svelte';
+  import { createAnimationGate, type AnimationGate } from '../../../lib/animationVisibility';
+  import {
+    drawRealisticDrop,
+    type GlassDrop,
+    type RainStreak,
+    type MicroDew,
+    type SplashRing,
+    type BokehLight
+  } from './rainDrawings';
 
   let {
     playing = false,
@@ -11,60 +21,7 @@
 
   let canvasEl: HTMLCanvasElement | null = $state(null);
   let animId = 0;
-
-  // 玻璃上的真实水滴模型 (带重力张力、停顿流淌与滞留微痕)
-  interface GlassDrop {
-    x: number;
-    y: number;
-    radius: number;
-    targetRadius: number;
-    mass: number;
-    threshold: number;
-    vy: number;
-    isSliding: boolean;
-    slidePauseTimer: number; // 停顿流淌节奏感 (Staccato Trickling)
-    tail: { x: number; y: number; r: number; alpha: number }[];
-  }
-
-  // 窗外远处倾斜飞速下落的密集雨丝 (远景景深雨)
-  interface RainStreak {
-    x: number;
-    y: number;
-    len: number;
-    speed: number;
-    thickness: number;
-    alpha: number;
-  }
-
-  // 玻璃表面的静态微小水汽凝露 (窗户温差雾气微露)
-  interface MicroDew {
-    x: number;
-    y: number;
-    r: number;
-    alpha: number;
-  }
-
-  // 雨点撞击玻璃瞬间激起的飞溅水花与飞溅微珠
-  interface SplashRing {
-    x: number;
-    y: number;
-    r: number;
-    maxR: number;
-    alpha: number;
-    particles: { x: number; y: number; vx: number; vy: number; alpha: number }[];
-  }
-
-  // 远景雨雾夜景梦幻散景光斑 (径向羽化衰减)
-  interface BokehLight {
-    x: number;
-    y: number;
-    radius: number;
-    r: number;
-    g: number;
-    b: number;
-    maxAlpha: number;
-    pulseOffset: number;
-  }
+  let gate: AnimationGate | null = null;
 
   $effect(() => {
     if (!canvasEl) return;
@@ -88,24 +45,31 @@
     resize();
     window.addEventListener('resize', resize);
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) {
-      return () => {
-        window.removeEventListener('resize', resize);
-      };
-    }
+    const startLoop = () => {
+      if (animId || !gate?.shouldRun()) return;
+      animId = requestAnimationFrame(render);
+    };
 
-    let isVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
-    const onVisibilityChange = () => {
-      isVisible = typeof document !== 'undefined' && document.visibilityState === 'visible';
-      if (isVisible) {
+    const stopLoop = () => {
+      if (animId) {
         cancelAnimationFrame(animId);
-        animId = requestAnimationFrame(render);
-      } else {
-        cancelAnimationFrame(animId);
+        animId = 0;
       }
     };
-    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    gate = createAnimationGate({
+      playing: untrack(() => playing),
+      notPlayingPolicy: 'throttle',
+      throttleFps: 20,
+      element: canvas,
+      onModeChange: (mode) => {
+        if (mode === 'stop') {
+          stopLoop();
+        } else {
+          startLoop();
+        }
+      }
+    });
 
     // ─────────────────────────────────────────────────────────────
     // 1. 纯净静谧的窗外倾斜细雨丝 (仅 14 条极轻细雨丝，营造景深氛围，绝不干扰文字)
@@ -164,56 +128,13 @@
     const splashes: SplashRing[] = [];
     let lastDropTime = 0;
 
-    // 绘制高保真真实玻璃水滴 (椭圆重力接触角、透镜聚光折射与锋芒高光)
-    const drawRealisticDrop = (x: number, y: number, r: number, alpha = 1, isSliding = false) => {
-      if (r <= 0.6) return;
-      ctx.save();
-
-      const stretchY = isSliding ? 1.12 : 1.04;
-      const squeezeX = isSliding ? 0.92 : 0.96;
-
-      // (a) 下垂接触角微阴影 (真实水珠趴在玻璃上的重力下垂微阴影)
-      ctx.beginPath();
-      ctx.ellipse(x + r * 0.08, y + r * 0.16, r * 0.95 * squeezeX, r * 1.05 * stretchY, 0, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(0, 10, 25, ${0.45 * alpha})`;
-      ctx.fill();
-
-      // (b) 水滴本体透镜 (微蓝透亮质感)
-      ctx.beginPath();
-      ctx.ellipse(x, y, r * squeezeX, r * stretchY, 0, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(186, 230, 253, ${0.25 * alpha})`;
-      ctx.fill();
-
-      // (c) 边缘表面张力弯月暗圈 (Dark Meniscus Rim)
-      ctx.lineWidth = Math.max(0.6, r * 0.14);
-      ctx.strokeStyle = `rgba(12, 30, 54, ${0.65 * alpha})`;
-      ctx.stroke();
-
-      // (d) 底部透镜聚光反光弧 (Bottom Caustic Glow)
-      ctx.beginPath();
-      ctx.arc(x, y + r * (isSliding ? 0.38 : 0.32), r * 0.65, 0.15 * Math.PI, 0.85 * Math.PI);
-      ctx.strokeStyle = `rgba(224, 242, 254, ${0.65 * alpha})`;
-      ctx.lineWidth = Math.max(0.7, r * 0.22);
-      ctx.stroke();
-
-      // (e) 顶部真实锐利星芒高光点 (Pinpoint Specular Highlight)
-      ctx.beginPath();
-      ctx.arc(x - r * 0.30, y - r * 0.32, Math.max(0.7, r * 0.26), 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${0.98 * alpha})`;
-      ctx.fill();
-
-      // (f) 极小次高光微点
-      if (r > 3.5) {
-        ctx.beginPath();
-        ctx.arc(x + r * 0.25, y + r * 0.28, r * 0.14, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${0.6 * alpha})`;
-        ctx.fill();
-      }
-
-      ctx.restore();
-    };
-
     const render = (time: number) => {
+      animId = 0;
+      if (!gate?.shouldRun()) return;
+      if (!gate.shouldDrawFrame(time)) {
+        startLoop();
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
 
       // ─────────────────────────────────────────────────────────────
@@ -469,21 +390,24 @@
         }
 
         // 绘制玻璃水滴本体 (滑落时带重力微拉伸)
-        drawRealisticDrop(d.x, d.y, d.radius, 1, d.isSliding && d.vy > 0.5);
+        drawRealisticDrop(ctx, d.x, d.y, d.radius, 1, d.isSliding && d.vy > 0.5);
       }
 
-      if (isVisible) {
-        animId = requestAnimationFrame(render);
-      }
+      startLoop();
     };
 
-    animId = requestAnimationFrame(render);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(animId);
+      stopLoop();
+      gate?.destroy();
+      gate = null;
       window.removeEventListener('resize', resize);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
+  });
+
+  $effect(() => {
+    gate?.setPlaying(playing);
   });
 </script>
 

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DEFAULT_VINYL_COVER, formatCoverUrl } from '../lib/utils';
   import { t } from '../lib/i18n/index.svelte';
+  import { appAnimationState } from '../lib/appAnimationState.svelte';
 
   let {
     cover = DEFAULT_VINYL_COVER,
@@ -51,7 +52,7 @@
   <img
     src={formattedCover}
     alt={t('player.cover')}
-    class="rounded-full object-cover shadow-sm transition-transform duration-300 {size === 'sm' ? 'w-9.5 h-9.5' : 'w-10 h-10'} {playing ? 'animate-[spin_16s_linear_infinite]' : ''}"
+    class="rounded-full object-cover shadow-sm transition-transform duration-300 {size === 'sm' ? 'w-9.5 h-9.5' : 'w-10 h-10'} {playing && appAnimationState.active ? 'animate-[spin_16s_linear_infinite]' : ''}"
     referrerpolicy="no-referrer"
     onerror={(e) => { const img = e.currentTarget as HTMLImageElement; if (img.src !== DEFAULT_VINYL_COVER) img.src = DEFAULT_VINYL_COVER; }}
   />

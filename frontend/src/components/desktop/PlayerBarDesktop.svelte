@@ -15,6 +15,7 @@
   import { t } from '../../lib/i18n/index.svelte';
   import { X } from '@lucide/svelte';
   import { aiStudioStore } from '../../lib/aiStudio/aiStudioStore.svelte';
+  import { appAnimationState } from '../../lib/appAnimationState.svelte';
 
   let {
     curTrack,
@@ -169,7 +170,7 @@
             <img
               src={formatCoverUrl(curTrack?.cover, 100)}
               alt={t('player.cover')}
-              class="w-full h-full rounded-full object-cover {playing ? 'animate-[spin_20s_linear_infinite]' : ''}"
+              class="w-full h-full rounded-full object-cover {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
               referrerpolicy="no-referrer"
               onerror={(e) => { const img = e.currentTarget as HTMLImageElement; if (img.src !== DEFAULT_VINYL_COVER) img.src = DEFAULT_VINYL_COVER; }}
             />

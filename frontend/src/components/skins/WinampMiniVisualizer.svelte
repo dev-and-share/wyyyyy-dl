@@ -1,15 +1,12 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { audioVisualizer } from '../../lib/player/audioVisualizer.svelte';
+  import { createAnimationGate, type AnimationGate } from '../../lib/animationVisibility';
 
   let { playing = false, barCount = 10 } = $props<{ playing?: boolean; barCount?: number }>();
 
   let canvasEl: HTMLCanvasElement | null = $state(null);
-  let isPlaying = $state(false);
-
-  $effect(() => {
-    isPlaying = playing;
-  });
+  let gate: AnimationGate | null = null;
 
   onMount(() => {
     let animId = 0;
@@ -17,11 +14,25 @@
     const peaks = new Float32Array(barCount);
     const holdTimers = new Int8Array(barCount);
 
+    const startLoop = () => {
+      if (animId || !gate?.shouldRun()) return;
+      animId = requestAnimationFrame(render);
+    };
+
+    const stopLoop = () => {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+    };
+
     const render = () => {
-      if (!canvasEl) return;
+      animId = 0;
+      if (!canvasEl || !gate?.shouldRun()) return;
       const ctx = canvasEl.getContext('2d');
       if (!ctx) return;
 
+      const isPlaying = untrack(() => playing);
       const w = canvasEl.width;
       const h = canvasEl.height;
       ctx.clearRect(0, 0, w, h);
@@ -30,6 +41,7 @@
       const barW = 3;
       const gap = 1;
       const totalBars = Math.min(barCount, bands.length);
+      let hasActiveMotion = isPlaying;
 
       for (let i = 0; i < totalBars; i++) {
         // 播放中读取动态频段能量；暂停或静音时保持 1 像素底座待机荧光
@@ -45,7 +57,7 @@
         }
 
         // 经典 Winamp 峰值横线算法 (Peak Hold & Floating Caps)
-        if (barHeights[i] >= peaks[i]) {
+        if (isPlaying && barHeights[i] >= peaks[i]) {
           peaks[i] = barHeights[i];
           holdTimers[i] = 15; // 峰值线悬停约 15 帧 (~250ms)
         } else {
@@ -54,6 +66,10 @@
           } else {
             peaks[i] = Math.max(0, peaks[i] - 0.48); // 缓缓飘落
           }
+        }
+
+        if (!isPlaying && (barHeights[i] > targetH + 0.05 || peaks[i] > 0.05)) {
+          hasActiveMotion = true;
         }
 
         const x = i * (barW + gap) + 1;
@@ -80,13 +96,39 @@
         }
       }
 
-      animId = requestAnimationFrame(render);
+      if (!isPlaying && !hasActiveMotion) {
+        gate.setIdleSettled(true);
+        return;
+      }
+
+      startLoop();
     };
 
-    animId = requestAnimationFrame(render);
+    gate = createAnimationGate({
+      playing: untrack(() => playing),
+      notPlayingPolicy: 'run',
+      pauseOnDesktopBlur: true,
+      element: canvasEl,
+      onModeChange: (mode) => {
+        if (mode === 'stop') {
+          stopLoop();
+        } else {
+          startLoop();
+        }
+      }
+    });
+
+    // 首次挂载时即使处于暂停态，也先画一帧静止底座，再进入休眠
+    render();
     return () => {
-      if (animId) cancelAnimationFrame(animId);
+      stopLoop();
+      gate?.destroy();
+      gate = null;
     };
+  });
+
+  $effect(() => {
+    gate?.setPlaying(playing);
   });
 </script>
 

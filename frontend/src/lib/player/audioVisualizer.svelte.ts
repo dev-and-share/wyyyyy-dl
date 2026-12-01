@@ -1,4 +1,5 @@
 import { platform } from '../platform';
+import { createAnimationGate, type AnimationGate } from '../animationVisibility';
 
 /**
  * 🎵 Web Audio API 真实物理音频分析与可视化驱动引擎
@@ -19,8 +20,51 @@ export class AudioVisualizerEngine {
   private sourceNode: MediaElementAudioSourceNode | null = null;
   private currentAudioEl: HTMLAudioElement | null = null;
   private animId: number = 0;
+  private decayAnimId: number = 0;
   private isRunning: boolean = false;
   private freqData: Uint8Array | null = null;
+  private gate: AnimationGate | null = null;
+
+  private ensureGate(): AnimationGate {
+    if (!this.gate) {
+      this.gate = createAnimationGate({
+        playing: true,
+        notPlayingPolicy: 'run',
+        pauseOnDesktopBlur: true,
+        onModeChange: (mode) => {
+          if (mode === 'stop') {
+            this.cancelLoops();
+          } else if (this.isRunning) {
+            this.scheduleTick();
+          }
+        }
+      });
+    }
+    return this.gate;
+  }
+
+  private cancelLoops() {
+    if (this.animId) {
+      cancelAnimationFrame(this.animId);
+      this.animId = 0;
+    }
+    if (this.decayAnimId) {
+      cancelAnimationFrame(this.decayAnimId);
+      this.decayAnimId = 0;
+    }
+  }
+
+  private scheduleTick() {
+    if (!this.isRunning || this.animId) return;
+    if (!this.ensureGate().shouldRun()) return;
+    const tick = () => {
+      this.animId = 0;
+      if (!this.isRunning || !this.ensureGate().shouldRun()) return;
+      this.updateFrame();
+      this.scheduleTick();
+    };
+    this.animId = requestAnimationFrame(tick);
+  }
 
   /**
    * 绑定全局原生 <audio> 节点
@@ -75,20 +119,21 @@ export class AudioVisualizerEngine {
   start() {
     if (this.isRunning) return;
     this.isRunning = true;
+    if (this.decayAnimId) {
+      cancelAnimationFrame(this.decayAnimId);
+      this.decayAnimId = 0;
+    }
 
     // iOS 环境绝不初始化或唤醒 AudioContext，全走轻量级算法律动
     if (!platform.isIOS && this.audioCtx && this.audioCtx.state === 'suspended') {
       this.audioCtx.resume().catch(() => {});
     }
 
-    this.updateFrame();
-
-    const tick = () => {
-      if (!this.isRunning) return;
+    const gate = this.ensureGate();
+    if (gate.shouldRun()) {
       this.updateFrame();
-      this.animId = requestAnimationFrame(tick);
-    };
-    this.animId = requestAnimationFrame(tick);
+      this.scheduleTick();
+    }
   }
 
   /**
@@ -96,15 +141,29 @@ export class AudioVisualizerEngine {
    */
   stop() {
     this.isRunning = false;
-    if (this.animId) {
-      cancelAnimationFrame(this.animId);
-      this.animId = 0;
+    this.cancelLoops();
+    if (this.gate && !this.gate.shouldRun()) {
+      this.resetToZero();
+      return;
     }
     // 归零阻尼动画
     this.decayToZero();
   }
 
+  private resetToZero() {
+    this.bands = new Array(10).fill(0);
+    this.vuLevel = 0;
+    this.bassEnergy = 0;
+  }
+
   private decayToZero() {
+    this.decayAnimId = 0;
+    if (this.isRunning) return;
+    if (!this.ensureGate().shouldRun()) {
+      this.resetToZero();
+      return;
+    }
+
     let hasEnergy = false;
     const nextBands = [...this.bands];
     for (let i = 0; i < 10; i++) {
@@ -120,7 +179,7 @@ export class AudioVisualizerEngine {
     this.bassEnergy = Math.max(0, this.bassEnergy * 0.75);
 
     if (hasEnergy && !this.isRunning) {
-      requestAnimationFrame(() => this.decayToZero());
+      this.decayAnimId = requestAnimationFrame(() => this.decayToZero());
     }
   }
 
