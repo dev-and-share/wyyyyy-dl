@@ -72,7 +72,7 @@
       <img
         src={formatCoverUrl(track?.cover, 120)}
         alt={t('player.cover')}
-        class="w-full h-full object-cover rounded-full transform-gpu {playing && appAnimationState.active ? 'animate-[spin_12s_linear_infinite]' : ''}"
+        class="w-full h-full object-cover rounded-full {playing && appAnimationState.active ? 'animate-[spin_12s_linear_infinite]' : ''}"
         referrerpolicy="no-referrer"
         onerror={(e) => {
           const img = e.currentTarget as HTMLImageElement;

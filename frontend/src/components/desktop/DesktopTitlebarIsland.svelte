@@ -133,7 +133,7 @@
             <img
               src={formatCoverUrl(effectiveTrack.cover, 50) || DEFAULT_VINYL_COVER}
               alt={effectiveTrack.name}
-              class="w-full h-full object-cover transform-gpu {appAnimationState.shellActive ? 'animate-[spin_8s_linear_infinite]' : ''}"
+              class="w-full h-full object-cover {appAnimationState.shellActive ? 'animate-[spin_8s_linear_infinite]' : ''}"
             />
             <span class="absolute w-1.5 h-1.5 rounded-full bg-[var(--bg-color)] border border-white/40 pointer-events-none" aria-hidden="true"></span>
           </div>

@@ -65,7 +65,7 @@
       style="background: radial-gradient(circle, #1e293b 0%, #0f172a 60%, #020617 100%);"
     >
       <!-- 环绕冰盘旋转的纯白六角雪花冰晶 -->
-      <div class="absolute -inset-3 pointer-events-none transform-gpu {playing && appAnimationState.active ? 'animate-[spin_26s_linear_infinite]' : ''}">
+      <div class="absolute -inset-3 pointer-events-none {playing && appAnimationState.active ? 'animate-[spin_26s_linear_infinite]' : ''}">
         <span class="absolute top-0 right-1/4 text-xs select-none opacity-95 drop-shadow-[0_2px_8px_rgba(255,255,255,0.9)]">❄️</span>
         <span class="absolute bottom-2 left-1/4 text-[10px] select-none opacity-90 drop-shadow-[0_2px_6px_rgba(255,255,255,0.8)]">✨</span>
       </div>
@@ -82,7 +82,7 @@
       >
         <img
           src={formatCoverUrl(track?.cover, 400)}
-          class="w-full h-full rounded-full object-cover shadow-inner transform-gpu {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
+          class="w-full h-full rounded-full object-cover shadow-inner {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
           alt={t('player.cover')}
           referrerpolicy="no-referrer"
           onerror={(e) => {

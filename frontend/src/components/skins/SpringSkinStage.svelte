@@ -76,7 +76,7 @@
       >
         <img
           src={formatCoverUrl(track?.cover, 400)}
-          class="w-full h-full rounded-full object-cover shadow-inner transform-gpu {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
+          class="w-full h-full rounded-full object-cover shadow-inner {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
           alt={t('player.cover')}
           referrerpolicy="no-referrer"
           onerror={(e) => {

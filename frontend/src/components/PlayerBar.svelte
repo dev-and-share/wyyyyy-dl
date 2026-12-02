@@ -128,7 +128,7 @@
           style="box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);"
         >
           <div class="w-11 h-11 rounded-full overflow-hidden shadow-inner flex items-center justify-center relative">
-            <img src={formatCoverUrl(curTrack?.cover, 80)} alt={t('player.cover')} class="w-full h-full rounded-full object-cover transform-gpu {playing && appAnimationState.shellActive ? 'animate-[spin_16s_linear_infinite]' : ''}" />
+            <img src={formatCoverUrl(curTrack?.cover, 80)} alt={t('player.cover')} class="w-full h-full rounded-full object-cover {playing && appAnimationState.shellActive ? 'animate-[spin_16s_linear_infinite]' : ''}" />
             <div class="absolute inset-0 rounded-full border border-emerald-400/30"></div>
           </div>
         </div>
@@ -158,7 +158,7 @@
             <img
               src={curTrack?.cover || DEFAULT_VINYL_COVER}
               alt={t('player.cover')}
-              class="w-full h-full rounded-full object-cover transform-gpu {playing && appAnimationState.shellActive ? 'animate-[spin_16s_linear_infinite]' : ''}"
+              class="w-full h-full rounded-full object-cover {playing && appAnimationState.shellActive ? 'animate-[spin_16s_linear_infinite]' : ''}"
               referrerpolicy="no-referrer"
               onerror={(e) => { const img = e.currentTarget as HTMLImageElement; if (img.src !== DEFAULT_VINYL_COVER) img.src = DEFAULT_VINYL_COVER; }}
             />

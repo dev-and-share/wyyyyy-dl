@@ -95,7 +95,7 @@
         ></div>
         <!-- 白色机械六齿轮 -->
         <div
-          class="absolute w-8 h-8 md:w-9 md:h-9 rounded-full bg-neutral-200 border-2 border-neutral-400 flex items-center justify-center shadow-md transform-gpu {playing && appAnimationState.active ? 'animate-[spin_4s_linear_infinite]' : ''}"
+          class="absolute w-8 h-8 md:w-9 md:h-9 rounded-full bg-neutral-200 border-2 border-neutral-400 flex items-center justify-center shadow-md {playing && appAnimationState.active ? 'animate-[spin_4s_linear_infinite]' : ''}"
         >
           <div class="w-4 h-4 rounded-full bg-neutral-900 border border-neutral-600 flex items-center justify-center">
             <div class="w-1.5 h-1.5 rounded-full bg-neutral-400"></div>
@@ -114,7 +114,7 @@
         ></div>
         <!-- 白色机械六齿轮 -->
         <div
-          class="absolute w-8 h-8 md:w-9 md:h-9 rounded-full bg-neutral-200 border-2 border-neutral-400 flex items-center justify-center shadow-md transform-gpu {playing && appAnimationState.active ? 'animate-[spin_4s_linear_infinite]' : ''}"
+          class="absolute w-8 h-8 md:w-9 md:h-9 rounded-full bg-neutral-200 border-2 border-neutral-400 flex items-center justify-center shadow-md {playing && appAnimationState.active ? 'animate-[spin_4s_linear_infinite]' : ''}"
         >
           <div class="w-4 h-4 rounded-full bg-neutral-900 border border-neutral-600 flex items-center justify-center">
             <div class="w-1.5 h-1.5 rounded-full bg-neutral-400"></div>

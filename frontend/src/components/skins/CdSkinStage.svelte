@@ -58,7 +58,7 @@
 
       <!-- CD 光盘本体 (全息彩虹镭射衍射环) -->
       <div
-        class="w-[150px] h-[150px] md:w-[195px] md:h-[195px] rounded-full p-2 relative flex items-center justify-center shadow-lg border border-white/20 transform-gpu {playing && appAnimationState.active ? 'animate-[spin_4s_linear_infinite]' : ''}"
+        class="w-[150px] h-[150px] md:w-[195px] md:h-[195px] rounded-full p-2 relative flex items-center justify-center shadow-lg border border-white/20 {playing && appAnimationState.active ? 'animate-[spin_4s_linear_infinite]' : ''}"
         style="
           background: conic-gradient(
             from 0deg,

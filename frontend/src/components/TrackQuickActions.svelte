@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api } from '../lib/api';
+  import { appAnimationState } from '../lib/appAnimationState.svelte';
   import { t } from '../lib/i18n';
   import PlayerIcon from './PlayerIcon.svelte';
   import TrackSourceBadge from './TrackSourceBadge.svelte';
@@ -99,7 +100,7 @@
     >
       <PlayerIcon name="heart" liked={isLiked} size={18} />
       {#if statsLoading}
-        <span class="inline-block w-4 h-1.5 rounded-full bg-black/10 dark:bg-white/20 animate-pulse mt-1"></span>
+        <span class="inline-block w-4 h-1.5 rounded-full bg-black/10 dark:bg-white/20 {appAnimationState.active ? 'animate-pulse' : ''} mt-1"></span>
       {:else if redCount !== null && redCount > 0}
         <span class="text-[10px] font-medium {isLiked ? 'text-red-500' : 'text-red-400/90'} select-none tabular-nums mt-0.5 leading-none">
           {formatBadgeCount(redCount)}
@@ -117,7 +118,7 @@
       >
         <span class="text-sm leading-none">💬</span>
         {#if statsLoading}
-          <span class="inline-block w-4 h-1.5 rounded-full bg-black/10 dark:bg-white/20 animate-pulse mt-1"></span>
+          <span class="inline-block w-4 h-1.5 rounded-full bg-black/10 dark:bg-white/20 {appAnimationState.active ? 'animate-pulse' : ''} mt-1"></span>
         {:else if commentCount !== null && commentCount > 0}
           <span class="text-[10px] font-medium select-none tabular-nums mt-0.5 leading-none">
             {formatBadgeCount(commentCount)}
@@ -159,7 +160,7 @@
       {#if hasValidId}
         <div class="min-w-[30px] flex items-center justify-center">
           {#if statsLoading}
-            <span class="inline-block w-5 h-2 rounded-full bg-black/10 dark:bg-white/20 animate-pulse"></span>
+            <span class="inline-block w-5 h-2 rounded-full bg-black/10 dark:bg-white/20 {appAnimationState.active ? 'animate-pulse' : ''}"></span>
           {:else if redCount !== null && redCount > 0}
             <span class="text-xs font-medium {isLiked ? 'text-red-500' : 'text-red-400/90'} select-none tabular-nums leading-none">
               {formatBadgeCount(redCount)}
@@ -180,7 +181,7 @@
         <span class="text-xs leading-none">💬</span>
         <div class="min-w-[30px] flex items-center justify-center">
           {#if statsLoading}
-            <span class="inline-block w-5 h-2 rounded-full bg-black/10 dark:bg-white/20 animate-pulse"></span>
+            <span class="inline-block w-5 h-2 rounded-full bg-black/10 dark:bg-white/20 {appAnimationState.active ? 'animate-pulse' : ''}"></span>
           {:else if commentCount !== null && commentCount > 0}
             <span class="text-xs font-medium select-none tabular-nums leading-none">
               {formatBadgeCount(commentCount)}

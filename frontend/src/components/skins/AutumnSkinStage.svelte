@@ -64,7 +64,7 @@
       style="background: radial-gradient(circle, #452c03 0%, #2b1b01 60%, #150d00 100%);"
     >
       <!-- 环绕留声机的灿烂金枫与银杏叶 -->
-      <div class="absolute -inset-3 pointer-events-none transform-gpu {playing && appAnimationState.active ? 'animate-[spin_28s_linear_infinite]' : ''}">
+      <div class="absolute -inset-3 pointer-events-none {playing && appAnimationState.active ? 'animate-[spin_28s_linear_infinite]' : ''}">
         <span class="absolute top-1 left-1/4 text-xs select-none opacity-90 drop-shadow-[0_2px_8px_rgba(250,204,21,0.7)] rotate-45">🍂</span>
         <span class="absolute bottom-3 right-1/4 text-[11px] select-none opacity-85 drop-shadow-[0_2px_6px_rgba(250,204,21,0.7)] -rotate-15">🍁</span>
       </div>
@@ -81,7 +81,7 @@
       >
         <img
           src={formatCoverUrl(track?.cover, 400)}
-          class="w-full h-full rounded-full object-cover shadow-inner transform-gpu {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
+          class="w-full h-full rounded-full object-cover shadow-inner {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
           alt={t('player.cover')}
           referrerpolicy="no-referrer"
           onerror={(e) => {

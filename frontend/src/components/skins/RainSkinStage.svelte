@@ -84,7 +84,7 @@
       style="background: radial-gradient(circle, #102a45 0%, #081726 65%, #030a12 100%);"
     >
       <!-- 唱片外圈伴随播放旋转的微润水光斑 -->
-      <div class="absolute -inset-2 pointer-events-none transform-gpu {playing && appAnimationState.active ? 'animate-[spin_25s_linear_infinite]' : ''}">
+      <div class="absolute -inset-2 pointer-events-none {playing && appAnimationState.active ? 'animate-[spin_25s_linear_infinite]' : ''}">
         <span class="absolute top-1 left-1/4 text-xs select-none opacity-80 drop-shadow-[0_2px_6px_rgba(56,189,248,0.8)]">💧</span>
         <span class="absolute bottom-2 right-1/4 text-[10px] select-none opacity-70 drop-shadow-[0_2px_6px_rgba(56,189,248,0.8)]">✨</span>
       </div>
@@ -94,7 +94,7 @@
         <img
           src={formatCoverUrl(track?.cover, 120)}
           alt={t('player.cover')}
-          class="w-full h-full object-cover transform-gpu {playing && appAnimationState.active ? 'animate-[spin_16s_linear_infinite]' : ''}"
+          class="w-full h-full object-cover {playing && appAnimationState.active ? 'animate-[spin_16s_linear_infinite]' : ''}"
           referrerpolicy="no-referrer"
           onerror={(e) => {
             const img = e.currentTarget as HTMLImageElement;

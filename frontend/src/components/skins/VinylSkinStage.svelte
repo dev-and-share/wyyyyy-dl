@@ -80,7 +80,7 @@
 
       <!-- 单一独立合成旋转层：将 Dead Wax 刻字环与中心封面合并为同一层旋转，减少 SVG 重复光栅化与双合成层开销 -->
       <div
-        class="absolute inset-0 flex items-center justify-center z-10 transform-gpu will-change-transform {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
+        class="absolute inset-0 flex items-center justify-center z-10 will-change-transform {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
       >
         <svg
           class="absolute inset-0 w-full h-full pointer-events-none select-none"
