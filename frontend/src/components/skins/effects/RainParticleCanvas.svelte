@@ -34,11 +34,11 @@
 
     const resize = () => {
       if (!canvas) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = window.innerWidth;
       height = window.innerHeight;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
@@ -59,6 +59,7 @@
     gate = createAnimationGate({
       playing: untrack(() => playing),
       notPlayingPolicy: 'throttle',
+      maxFps: 45,
       throttleFps: 20,
       element: canvas,
       onModeChange: (mode) => {

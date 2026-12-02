@@ -39,6 +39,8 @@ export interface AnimationGateOptions {
   playing?: boolean;
   notPlayingPolicy?: NotPlayingPolicy;
   pauseOnDesktopBlur?: boolean;
+  /** 'run' 模式下最高帧率上限 (不传或 <=0 表示不限帧，跟随显示器刷新率) */
+  maxFps?: number;
   throttleFps?: number;
   element?: HTMLElement | null;
   isIOS?: boolean;
@@ -155,6 +157,7 @@ function addMediaListener(mql: MediaQueryList | null, handler: () => void): () =
 export function createAnimationGate(options: AnimationGateOptions = {}): AnimationGate {
   const notPlayingPolicy: NotPlayingPolicy = options.notPlayingPolicy ?? 'run';
   const pauseOnDesktopBlur = options.pauseOnDesktopBlur ?? true;
+  const runIntervalMs = options.maxFps && options.maxFps > 0 ? 1000 / options.maxFps : 0;
   const throttleIntervalMs = 1000 / Math.max(1, options.throttleFps ?? 20);
   const isIOSOverride = options.isIOS;
 
@@ -288,11 +291,8 @@ export function createAnimationGate(options: AnimationGateOptions = {}): Animati
     shouldRun: () => currentMode !== 'stop',
     shouldDrawFrame: (nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now()) => {
       if (currentMode === 'stop') return false;
-      if (currentMode === 'run') {
-        lastDrawMs = nowMs;
-        return true;
-      }
-      if (nowMs - lastDrawMs >= throttleIntervalMs) {
+      const minIntervalMs = currentMode === 'throttle' ? throttleIntervalMs : runIntervalMs;
+      if (minIntervalMs <= 0 || nowMs - lastDrawMs >= minIntervalMs) {
         lastDrawMs = nowMs;
         return true;
       }

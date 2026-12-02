@@ -245,6 +245,22 @@ describe('createAnimationGate lifecycle & throttling', () => {
     gate.destroy();
   });
 
+  it('caps frame rate in run mode when maxFps is configured', () => {
+    const gate = createAnimationGate({
+      playing: true,
+      maxFps: 45, // ~22.22ms per frame
+      isIOS: false
+    });
+
+    expect(gate.getMode()).toBe('run');
+    expect(gate.shouldDrawFrame(1000)).toBe(true);
+    expect(gate.shouldDrawFrame(1010)).toBe(false);
+    expect(gate.shouldDrawFrame(1022)).toBe(false);
+    expect(gate.shouldDrawFrame(1023)).toBe(true);
+
+    gate.destroy();
+  });
+
   it('tracks element visibility via IntersectionObserver', () => {
     let observerCb: ((entries: Partial<IntersectionObserverEntry>[]) => void) | undefined;
     const disconnectSpy = vi.fn();
