@@ -368,7 +368,7 @@
     playerStore.playing = true;
     if (audioEl) {
       if (!platform.isIOS && platform.canUseAudioProcessing) audioVisualizer.attach(audioEl);
-      audioVisualizer.start();
+      audioVisualizer.setPlaybackActive(true);
     }
     bindMediaSessionHandlers();
     updateMediaSessionPlaybackState(true);
@@ -382,7 +382,7 @@
 
   function onAudioPause() {
     if (isIosF3Holding() || audioEl?.ended || playerStore.loading || !audioEl) return;
-    audioVisualizer.stop();
+    audioVisualizer.setPlaybackActive(false);
     if (audioEl.currentTime > 0) { playerStore.curTime = audioEl.currentTime; playerStore.save(); }
     const wasPlaying = playerStore.playing;
     playerStore.playing = false;

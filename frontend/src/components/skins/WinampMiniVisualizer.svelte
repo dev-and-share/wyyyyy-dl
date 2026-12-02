@@ -9,6 +9,7 @@
   let gate: AnimationGate | null = null;
 
   onMount(() => {
+    const releaseVisualizer = audioVisualizer.acquire();
     let animId = 0;
     const barHeights = new Float32Array(barCount);
     const peaks = new Float32Array(barCount);
@@ -124,6 +125,7 @@
       stopLoop();
       gate?.destroy();
       gate = null;
+      releaseVisualizer();
     };
   });
 

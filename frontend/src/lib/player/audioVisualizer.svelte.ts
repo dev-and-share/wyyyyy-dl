@@ -19,11 +19,23 @@ export class AudioVisualizerEngine {
   private analyser: AnalyserNode | null = null;
   private sourceNode: MediaElementAudioSourceNode | null = null;
   private currentAudioEl: HTMLAudioElement | null = null;
+  private pendingAudioEl: HTMLAudioElement | null = null;
   private animId: number = 0;
   private decayAnimId: number = 0;
   private isRunning: boolean = false;
+  private playbackDesired: boolean = false;
+  private forceStarted: boolean = false;
+  private consumerCount: number = 0;
   private freqData: Uint8Array | null = null;
   private gate: AnimationGate | null = null;
+
+  get activeConsumerCount(): number {
+    return this.consumerCount;
+  }
+
+  get running(): boolean {
+    return this.isRunning;
+  }
 
   private ensureGate(): AnimationGate {
     if (!this.gate) {
@@ -80,6 +92,16 @@ export class AudioVisualizerEngine {
     if (!audioEl || typeof window === 'undefined') return;
     // 🛡️ iOS 及不支持设备彻底停用 Web Audio 采样，杜绝 WebKit 崩溃与后台断流
     if (platform.isIOS || !platform.canUseAudioProcessing) return;
+    this.pendingAudioEl = audioEl;
+    // 若当前已有可视化消费者活跃或处于强制启动状态，立即接通管道；否则延迟到首次订阅时再初始化 AudioContext
+    if (this.consumerCount > 0 || this.forceStarted) {
+      this.connectAudioPipeline(audioEl);
+    }
+  }
+
+  private connectAudioPipeline(audioEl: HTMLAudioElement | null) {
+    if (!audioEl || typeof window === 'undefined') return;
+    if (platform.isIOS || !platform.canUseAudioProcessing) return;
     if (this.currentAudioEl === audioEl && this.sourceNode) return;
 
     this.currentAudioEl = audioEl;
@@ -114,9 +136,51 @@ export class AudioVisualizerEngine {
   }
 
   /**
-   * 启动帧率监听
+   * 订阅可视化采样（组件挂载时调用，卸载时调用返回的 release 函数）
+   * 无消费者时即使音乐正在播放，也不会启动 FFT / rAF 帧循环，彻底省去经典黑胶等皮肤的开销。
+   */
+  acquire(): () => void {
+    this.consumerCount += 1;
+    this.syncRunningState();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.consumerCount = Math.max(0, this.consumerCount - 1);
+      this.syncRunningState();
+    };
+  }
+
+  /**
+   * 由全局播放器同步播放状态，仅当存在至少一个可视化消费者时才实际运行帧循环
+   */
+  setPlaybackActive(active: boolean) {
+    this.playbackDesired = active;
+    this.syncRunningState();
+  }
+
+  private syncRunningState() {
+    const shouldBeRunning = this.forceStarted || (this.playbackDesired && this.consumerCount > 0);
+    if (shouldBeRunning) {
+      if (this.pendingAudioEl) {
+        this.connectAudioPipeline(this.pendingAudioEl);
+      }
+      this.ensureStarted();
+    } else {
+      this.pauseSampling();
+    }
+  }
+
+  /**
+   * 启动帧率监听（兼容显式启动）
    */
   start() {
+    this.forceStarted = true;
+    this.playbackDesired = true;
+    this.syncRunningState();
+  }
+
+  private ensureStarted() {
     if (this.isRunning) return;
     this.isRunning = true;
     if (this.decayAnimId) {
@@ -140,6 +204,18 @@ export class AudioVisualizerEngine {
    * 停止监听并平滑归零
    */
   stop() {
+    this.forceStarted = false;
+    this.playbackDesired = false;
+    this.pauseSampling();
+  }
+
+  private pauseSampling() {
+    if (!this.isRunning) {
+      if (this.gate && !this.gate.shouldRun()) {
+        this.resetToZero();
+      }
+      return;
+    }
     this.isRunning = false;
     this.cancelLoops();
     if (this.gate && !this.gate.shouldRun()) {

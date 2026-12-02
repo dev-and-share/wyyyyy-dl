@@ -1,6 +1,5 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { audioVisualizer } from '../../../lib/player/audioVisualizer.svelte';
   import { createAnimationGate, type AnimationGate } from '../../../lib/animationVisibility';
   import {
     drawRealisticDrop,

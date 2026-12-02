@@ -1,9 +1,12 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { formatArtist, DEFAULT_VINYL_COVER, formatCoverUrl } from '../../lib/utils';
   import type { SkinStageProps } from './skinTypes';
   import TrackQuickActions from '../TrackQuickActions.svelte';
   import { audioVisualizer } from '../../lib/player/audioVisualizer.svelte';
   import { t } from '../../lib/i18n/index.svelte';
+
+  onMount(() => audioVisualizer.acquire());
 
   let {
     track,
