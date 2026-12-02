@@ -47,9 +47,9 @@
       <!-- 径向激光头导轨与微动拾音头 -->
       <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div class="w-1 h-36 bg-neutral-800 rounded-full"></div>
-        <!-- 拾音头小滑块 (随进度平稳步进) -->
+        <!-- 拾音头小滑块 (随进度平稳步进，无连续 CSS 补间避免 120Hz GPU 空转) -->
         <div
-          class="absolute w-3.5 h-5 rounded-xs bg-slate-300 border border-neutral-700 shadow-md transition-all duration-300 flex items-center justify-center"
+          class="absolute w-3.5 h-5 rounded-xs bg-slate-300 border border-neutral-700 shadow-md transition-none flex items-center justify-center"
           style="transform: translateY({laserOffset - 48}px);"
         >
           <div class="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_5px_#f43f5e]"></div>
@@ -109,8 +109,8 @@
           <div class="flex items-end gap-1 h-6">
             {#each audioVisualizer.bands.slice(0, 7) as bVal}
               <div
-                class="w-1.5 bg-[#4ade80] rounded-xs transition-[height] duration-75 shadow-[0_0_4px_#22c55e]"
-                style="height: {Math.max(15, Math.round((playing ? bVal : 0.15) * 100))}%;"
+                class="w-1.5 h-full origin-bottom bg-[#4ade80] rounded-xs {appAnimationState.active ? 'transition-transform duration-75' : 'transition-none'} shadow-[0_0_4px_#22c55e]"
+                style="transform: scaleY({Math.max(0.15, playing ? bVal : 0.15)});"
               ></div>
             {/each}
           </div>

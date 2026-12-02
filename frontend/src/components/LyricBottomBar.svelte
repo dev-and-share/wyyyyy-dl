@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import PlayerProgressBar from './PlayerProgressBar.svelte';
   import PlayerIcon from './PlayerIcon.svelte';
   import { platform } from '../lib/utils';
@@ -53,6 +54,14 @@
     onBottomZoneEnter: () => void;
     onKickTimer: () => void;
   }>();
+
+  // 底部大控制台渐隐不可见时，跳过其内部进度条的 250ms DOM 刷新（仅保留贴底 2px 进度线实时更新）
+  let panelCurrentTime = $state(untrack(() => currentTime));
+  $effect(() => {
+    if (uiVisible) {
+      panelCurrentTime = currentTime;
+    }
+  });
 </script>
 
 <!-- 底部：全屏沉浸播放控制条（上下两层结构 + 3秒自动渐隐，hover 时常显不消失） -->
@@ -121,9 +130,9 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="w-full max-w-[640px]" onclick={() => onKickTimer()}>
     <PlayerProgressBar
-      curTime={currentTime}
+      curTime={panelCurrentTime}
       {duration}
-      progressRatio={duration ? (currentTime / duration) : 0}
+      progressRatio={duration ? (panelCurrentTime / duration) : 0}
       {onSeek}
       {skinId}
     />

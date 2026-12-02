@@ -32,9 +32,9 @@
     return parseLrc(rawLyric);
   });
 
-  // 🎙️ 3. 实时检索正在唱的单句歌词
+  // 🎙️ 3. 实时检索正在唱的单句歌词（全屏沉浸层遮挡或窗口后台时暂停更新，避免触发底层同步回流）
   const activeLyric = $derived.by<string>(() => {
-    if (!parsedLyrics.length) return '';
+    if (!appAnimationState.shellActive || !parsedLyrics.length) return '';
     const time = playerStore.curTime || 0;
     const res = getActiveLyric(parsedLyrics, time);
     return res.currentText?.trim() || '';
@@ -49,6 +49,7 @@
   let overflowOffset = $state(0);
 
   $effect(() => {
+    if (!appAnimationState.shellActive) return;
     // 监听歌词、曲目或播放状态切换
     const _trackKey = `${effectiveTrack?.id}-${activeLyric}-${isDisplayingLyric}`;
     if (textContainerEl && textEl) {

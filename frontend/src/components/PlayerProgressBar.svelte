@@ -18,6 +18,7 @@
 
   let hoverRatio = $state<number | null>(null);
   let hoverTime = $derived(hoverRatio !== null && duration > 0 ? hoverRatio * duration : 0);
+  let isHovered = $derived(hoverRatio !== null);
 
   function handleMouseMove(e: MouseEvent) {
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -93,13 +94,15 @@
       ></div>
     </div>
 
-    <!-- 拖拽/悬浮滑块手柄 -->
-    <div
-      class="absolute w-2.5 h-2.5 -ml-1 rounded-full shadow-md scale-90 group-hover:scale-125 transition-opacity duration-150 pointer-events-none {skinId === 'winamp'
-        ? 'rounded-xs w-2 h-3.5 -ml-1 bg-neutral-300 border border-neutral-700 opacity-90'
-        : 'bg-white opacity-0 group-hover:opacity-100'}"
-      style="left: {progressRatio * 100}%;"
-    ></div>
+    <!-- 拖拽/悬浮滑块手柄（平时不可见时不再随 250ms 进度更新 left，节省布局重算） -->
+    {#if isHovered || skinId === 'winamp'}
+      <div
+        class="absolute w-2.5 h-2.5 -ml-1 rounded-full shadow-md scale-90 group-hover:scale-125 transition-opacity duration-150 pointer-events-none {skinId === 'winamp'
+          ? 'rounded-xs w-2 h-3.5 -ml-1 bg-neutral-300 border border-neutral-700 opacity-90'
+          : 'bg-white opacity-100'}"
+        style="left: {progressRatio * 100}%;"
+      ></div>
+    {/if}
 
     <!-- 🖱️ PC 端 Hover 时间预览气泡 -->
     {#if hoverRatio !== null && duration > 0}

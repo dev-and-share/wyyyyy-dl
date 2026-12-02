@@ -44,6 +44,7 @@
   // 微型进度条交互
   let progressBarEl = $state<HTMLDivElement | null>(null);
   let isDragging = $state(false);
+  let isHovered = $state(false);
   let dragRatio = $state<number | null>(null);
 
   let displayRatio = $derived(dragRatio !== null ? dragRatio : progressRatio);
@@ -116,6 +117,8 @@
       class="group relative flex-1 h-3 flex items-center cursor-pointer"
       onclick={handleProgressClick}
       onmousedown={handleMouseDown}
+      onmouseenter={() => { isHovered = true; }}
+      onmouseleave={() => { isHovered = false; }}
     >
       <!-- 凹槽背景轨 (深凹微弱暗线) -->
       <div class="w-full h-[2px] group-hover:h-[3px] rounded-full bg-white/[0.08] transition-[height] duration-200 overflow-hidden">
@@ -126,11 +129,13 @@
         ></div>
       </div>
 
-      <!-- 仅在悬停或拖拽时显现的微型银点 -->
-      <div
-        class="absolute w-2 h-2 -ml-1 rounded-full bg-white shadow-sm pointer-events-none transition-opacity duration-150 {isDragging ? 'opacity-100 scale-110' : 'opacity-0 group-hover:opacity-100'}"
-        style="left: {displayRatio * 100}%;"
-      ></div>
+      <!-- 仅在悬停或拖拽时渲染与定位微型银点，非交互时零 DOM 样式更新 -->
+      {#if isDragging || isHovered}
+        <div
+          class="absolute w-2 h-2 -ml-1 rounded-full bg-white shadow-sm pointer-events-none transition-opacity duration-150 opacity-100 {isDragging ? 'scale-110' : ''}"
+          style="left: {displayRatio * 100}%;"
+        ></div>
+      {/if}
     </div>
 
     <!-- 歌曲总时长 -->

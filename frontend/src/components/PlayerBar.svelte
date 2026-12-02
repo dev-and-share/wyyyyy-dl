@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { Track } from '../lib/types';
   import PlayerBarDesktop from './desktop/PlayerBarDesktop.svelte';
   import PlayerBarMobile from './sp/PlayerBarMobile.svelte';
@@ -54,8 +55,16 @@
   }>();
 
   // 环形进度计算 (半径 r=23, 周长 2*pi*23 ≈ 144.513)
+  // 当全屏沉浸浮层完全遮挡底栏时，冻结传入底层双端播放条的时间值，避免被挡住的 SVG 圆环与进度条每 250ms 重绘
+  let visibleCurTime = $state(untrack(() => curTime));
+  $effect(() => {
+    if (!appAnimationState.immersiveOverlayOpen || minimized) {
+      visibleCurTime = curTime;
+    }
+  });
+
   const RING_CIRCUMFERENCE = 144.513;
-  let progressRatio = $derived(duration > 0 ? Math.min(1, Math.max(0, curTime / duration)) : 0);
+  let progressRatio = $derived(duration > 0 ? Math.min(1, Math.max(0, visibleCurTime / duration)) : 0);
   let ringDashOffset = $derived(RING_CIRCUMFERENCE * (1 - progressRatio));
 
   // 同步当前播放曲目封面颜色到皮肤调色板
@@ -166,7 +175,7 @@
         {queue}
         {playing}
         {loading}
-        {curTime}
+        curTime={visibleCurTime}
         {duration}
         {playMode}
         bind:vol
@@ -194,7 +203,7 @@
         {queue}
         {playing}
         {loading}
-        {curTime}
+        curTime={visibleCurTime}
         {duration}
         {playMode}
         bind:vol
