@@ -8,6 +8,9 @@ import { createAnimationGate } from './animationVisibility';
 
 class AppAnimationState {
   active = $state(true);
+  immersiveOverlayOpen = $state(false);
+  shellActive = $derived(this.active && !this.immersiveOverlayOpen);
+
   private gate = createAnimationGate({
     playing: true,
     notPlayingPolicy: 'run',
@@ -19,6 +22,10 @@ class AppAnimationState {
 
   constructor() {
     this.active = this.gate.shouldRun();
+  }
+
+  setImmersiveOverlayOpen(open: boolean) {
+    this.immersiveOverlayOpen = open;
   }
 }
 

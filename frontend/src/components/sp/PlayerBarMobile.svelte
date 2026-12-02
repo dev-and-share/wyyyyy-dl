@@ -163,7 +163,7 @@
           <img
             src={formatCoverUrl(curTrack?.cover, 80)}
             alt={t('player.cover')}
-            class="w-full h-full rounded-full object-cover {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
+            class="w-full h-full rounded-full object-cover transform-gpu {playing && appAnimationState.shellActive ? 'animate-[spin_20s_linear_infinite]' : ''}"
             referrerpolicy="no-referrer"
             onerror={(e) => { const img = e.currentTarget as HTMLImageElement; if (img.src !== DEFAULT_VINYL_COVER) img.src = DEFAULT_VINYL_COVER; }}
           />

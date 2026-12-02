@@ -18,6 +18,7 @@
   import { playbackTelemetry } from '../lib/player/playbackTelemetry.svelte';
   import { sleepTimer } from '../lib/sleepTimer.svelte';
   import { audioVisualizer } from '../lib/player/audioVisualizer.svelte';
+  import { appAnimationState } from '../lib/appAnimationState.svelte';
   import { skin } from '../lib/skinStore.svelte';
   import { checkAndTriggerAutoArchive } from '../lib/player/autoArchive';
   import { handleTrackEndedScrobble } from '../lib/player/scrobble';
@@ -52,6 +53,12 @@
     isOverlayOpen = showDrawer || showLyric || showPeq;
     if (audioEl && platform.canAdjustVolume) audioEl.volume = playerStore.vol;
     try { localStorage.setItem('wyy_player_vol', String(playerStore.vol)); } catch {}
+  });
+  $effect(() => {
+    appAnimationState.setImmersiveOverlayOpen(showLyric);
+    return () => {
+      appAnimationState.setImmersiveOverlayOpen(false);
+    };
   });
   $effect(() => {
     const tr = playerStore.activeTrack;

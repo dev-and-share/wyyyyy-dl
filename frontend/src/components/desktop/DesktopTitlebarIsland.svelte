@@ -89,24 +89,30 @@
      采用“左右拖拽区 + 中间完全独立 DOM 交互区”三栏架构，彻底消除原生 drag region 遮挡与点击失灵问题 -->
 <header
   data-testid="desktop-titlebar-island"
-  class="fixed top-0 inset-x-0 z-30 flex items-center justify-between select-none transition-colors duration-200 bg-[var(--wco-titlebar-bg,var(--bg-color))] backdrop-blur-md"
+  class="fixed top-0 inset-x-0 z-30 flex items-center justify-between select-none transition-colors duration-200 bg-[var(--wco-titlebar-bg,var(--bg-color))]"
   style="
     height: var(--wco-height, env(titlebar-area-height, 38px));
     padding-left: max(80px, var(--wco-left, 80px));
     padding-right: max(120px, var(--wco-right, 120px));
   "
 >
+  <!-- 🎨 独立毛玻璃背景兄弟层，防止灵动岛内部的旋转/脉冲动画触发全顶栏 backdrop-blur 重算 -->
+  <div
+    class="pointer-events-none absolute inset-0 z-0 backdrop-blur-md"
+    aria-hidden="true"
+  ></div>
+
   <!-- 📏 顶栏底部分割线：默认完全透明无硬切线（消灭生硬顶栏割裂感，全通透一体漫流） -->
   <div
-    class="pointer-events-none absolute bottom-0 right-0 h-[1px] bg-[var(--border-subtle)] transition-[left,opacity] duration-200 ease-in-out"
+    class="pointer-events-none absolute bottom-0 right-0 z-10 h-[1px] bg-[var(--border-subtle)] transition-[left,opacity] duration-200 ease-in-out"
     style="left: {sidebarCollapsed ? '58px' : '224px'}; opacity: var(--titlebar-divider-opacity, 0);"
     aria-hidden="true"
   ></div>
   <!-- 🪟 左侧纯窗口拖拽区域 (交通灯与灵动岛之间，允许自由按住拖动窗口) -->
-  <div class="flex-1 h-full wco-drag-region cursor-default" aria-hidden="true"></div>
+  <div class="relative z-10 flex-1 h-full wco-drag-region cursor-default" aria-hidden="true"></div>
 
   <!-- 🏝️ 居中灵动岛药丸 (物理独立于拖拽区，零底层 drag 遮挡，100% 独立响应点击) -->
-  <div class="shrink-0 flex items-center justify-center wco-no-drag py-0.5">
+  <div class="relative z-10 shrink-0 flex items-center justify-center wco-no-drag py-0.5">
     {#if effectiveTrack}
       {#if isPlaying}
         <!-- 🎵 播放展开岛态：320px 适度定宽 + 32px 舒适高度 + 唱片旋转 + 走马灯歌词/歌名 + 声波律动 + 暂停按钮 -->
@@ -126,7 +132,7 @@
             <img
               src={formatCoverUrl(effectiveTrack.cover, 50) || DEFAULT_VINYL_COVER}
               alt={effectiveTrack.name}
-              class="w-full h-full object-cover {appAnimationState.active ? 'animate-[spin_8s_linear_infinite]' : ''}"
+              class="w-full h-full object-cover transform-gpu {appAnimationState.shellActive ? 'animate-[spin_8s_linear_infinite]' : ''}"
             />
             <span class="absolute w-1.5 h-1.5 rounded-full bg-[var(--bg-color)] border border-white/40 pointer-events-none" aria-hidden="true"></span>
           </div>
@@ -140,10 +146,10 @@
               {#key activeLyric}
                 <div
                   bind:this={textEl}
-                  class="inline-flex items-center gap-1.5 whitespace-nowrap will-change-transform {overflowOffset > 0 ? 'island-marquee-track' : ''}"
+                  class="inline-flex items-center gap-1.5 whitespace-nowrap {overflowOffset > 0 && appAnimationState.shellActive ? 'island-marquee-track' : ''}"
                   style="--marquee-offset: -{overflowOffset}px; --marquee-duration: {marqueeDuration}s;"
                 >
-                  <span class="text-[10px] text-[var(--primary-color)] shrink-0 font-bold leading-none animate-pulse">♪</span>
+                  <span class="text-[10px] text-[var(--primary-color)] shrink-0 font-bold leading-none {appAnimationState.shellActive ? 'animate-pulse' : ''}">♪</span>
                   <span class="text-xs font-medium text-[var(--text-main)] tracking-tight">
                     {activeLyric}
                   </span>
@@ -153,7 +159,7 @@
               {#key effectiveTrack.name}
                 <div
                   bind:this={textEl}
-                  class="inline-flex items-baseline gap-1.5 whitespace-nowrap will-change-transform {overflowOffset > 0 ? 'island-marquee-track' : ''}"
+                  class="inline-flex items-baseline gap-1.5 whitespace-nowrap {overflowOffset > 0 && appAnimationState.shellActive ? 'island-marquee-track' : ''}"
                   style="--marquee-offset: -{overflowOffset}px; --marquee-duration: {marqueeDuration}s;"
                 >
                   <span class="text-xs font-semibold text-[var(--text-main)]">
@@ -171,9 +177,9 @@
 
           <!-- 动感声波柱 (12px) -->
           <div class="flex items-center gap-0.5 h-3 shrink-0 px-0.5 pointer-events-none" aria-hidden="true">
-            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-3 {appAnimationState.active ? 'animate-[pulse_0.6s_ease-in-out_infinite]' : ''}"></span>
-            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-2 {appAnimationState.active ? 'animate-[pulse_0.8s_ease-in-out_infinite_0.2s]' : ''}"></span>
-            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-2.5 {appAnimationState.active ? 'animate-[pulse_0.7s_ease-in-out_infinite_0.4s]' : ''}"></span>
+            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-3 {appAnimationState.shellActive ? 'animate-[pulse_0.6s_ease-in-out_infinite]' : ''}"></span>
+            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-2 {appAnimationState.shellActive ? 'animate-[pulse_0.8s_ease-in-out_infinite_0.2s]' : ''}"></span>
+            <span class="w-0.5 bg-[var(--primary-color)] rounded-full h-2.5 {appAnimationState.shellActive ? 'animate-[pulse_0.7s_ease-in-out_infinite_0.4s]' : ''}"></span>
           </div>
 
           <!-- 暂停按钮 (26px 舒适按压) -->
@@ -244,7 +250,7 @@
         onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleIslandClick(e as any); } }}
         title="WYY · Whatever You Yearn"
       >
-        <span class="w-1.5 h-1.5 rounded-full bg-[var(--primary-color)] animate-pulse" aria-hidden="true"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-[var(--primary-color)] {appAnimationState.shellActive ? 'animate-pulse' : ''}" aria-hidden="true"></span>
         <span class="text-[11px] font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-main)] transition-colors">
           WYY
         </span>
@@ -253,7 +259,7 @@
   </div>
 
   <!-- 🪟 右侧纯窗口拖拽区域 (灵动岛与系统窗口控件之间，允许自由按住拖动窗口) -->
-  <div class="flex-1 h-full wco-drag-region cursor-default" aria-hidden="true"></div>
+  <div class="relative z-10 flex-1 h-full wco-drag-region cursor-default" aria-hidden="true"></div>
 </header>
 
 <style>

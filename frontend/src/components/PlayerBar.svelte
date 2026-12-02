@@ -5,6 +5,7 @@
   import { DEFAULT_VINYL_COVER, formatCoverUrl } from '../lib/utils';
   import { skin } from '../lib/skinStore.svelte';
   import { t } from '../lib/i18n/index.svelte';
+  import { appAnimationState } from '../lib/appAnimationState.svelte';
 
   let {
     curTrack,
@@ -118,14 +119,15 @@
           style="box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);"
         >
           <div class="w-11 h-11 rounded-full overflow-hidden shadow-inner flex items-center justify-center relative">
-            <img src={formatCoverUrl(curTrack?.cover, 80)} alt={t('player.cover')} class="w-full h-full rounded-full object-cover {playing ? 'animate-[spin_16s_linear_infinite]' : ''}" />
+            <img src={formatCoverUrl(curTrack?.cover, 80)} alt={t('player.cover')} class="w-full h-full rounded-full object-cover transform-gpu {playing && appAnimationState.shellActive ? 'animate-[spin_16s_linear_infinite]' : ''}" />
             <div class="absolute inset-0 rounded-full border border-emerald-400/30"></div>
           </div>
         </div>
       {:else}
         <!-- 经典黑胶环形进度微型球 -->
-        <div class="w-14 h-14 rounded-full bg-[rgba(15,23,42,0.94)] backdrop-blur-2xl shadow-[0_12px_32px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.15)] flex items-center justify-center">
-          <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 54 54">
+        <div class="relative w-14 h-14 rounded-full shadow-[0_12px_32px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.15)] flex items-center justify-center">
+          <div class="absolute inset-0 rounded-full bg-[rgba(15,23,42,0.94)] backdrop-blur-2xl pointer-events-none" aria-hidden="true"></div>
+          <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none z-10" viewBox="0 0 54 54">
             <defs>
               <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                 <stop offset="0%" stop-color="#ef4444" />
@@ -143,11 +145,11 @@
               stroke-dashoffset="{ringDashOffset}"
             />
           </svg>
-          <div class="relative w-11 h-11 rounded-full overflow-hidden flex items-center justify-center shadow-[inset_0_0_0_2px_rgba(0,0,0,0.6)]">
+          <div class="relative z-10 w-11 h-11 rounded-full overflow-hidden flex items-center justify-center shadow-[inset_0_0_0_2px_rgba(0,0,0,0.6)]">
             <img
               src={curTrack?.cover || DEFAULT_VINYL_COVER}
               alt={t('player.cover')}
-              class="w-full h-full rounded-full object-cover {playing ? 'animate-[spin_16s_linear_infinite]' : ''}"
+              class="w-full h-full rounded-full object-cover transform-gpu {playing && appAnimationState.shellActive ? 'animate-[spin_16s_linear_infinite]' : ''}"
               referrerpolicy="no-referrer"
               onerror={(e) => { const img = e.currentTarget as HTMLImageElement; if (img.src !== DEFAULT_VINYL_COVER) img.src = DEFAULT_VINYL_COVER; }}
             />
