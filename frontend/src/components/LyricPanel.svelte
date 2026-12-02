@@ -8,6 +8,7 @@
   import { playerStore } from '../lib/player/playerStore.svelte';
   import { t } from '../lib/i18n/index.svelte';
   import LyricCandidateModal from './LyricCandidateModal.svelte';
+  import { appAnimationState } from '../lib/appAnimationState.svelte';
 
   let {
     track,
@@ -123,10 +124,10 @@
     }
   }
 
-  // 歌词自动居中平滑滚动（当用户未在翻看歌词时触发）
+  // 歌词自动居中平滑滚动（当用户未在翻看歌词时触发；窗口后台或失焦时使用 instant 跳过多帧平滑滚动）
   $effect(() => {
     if (activeIdx >= 0 && !isUserInteracting && !isDragging) {
-      scrollToActiveLine('smooth');
+      scrollToActiveLine(appAnimationState.active ? 'smooth' : 'instant');
     }
   });
 
@@ -277,7 +278,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
           id="sv-lrc-{i}"
-          class="transition-all duration-300 break-words w-full max-w-xl mx-auto px-2 py-1 select-none {i === activeIdx
+          class="{appAnimationState.active ? 'transition-[color,transform] duration-300' : 'transition-none'} break-words w-full max-w-xl mx-auto px-2 py-1 select-none {i === activeIdx
             ? (skinId === 'aurora'
                 ? 'text-lg md:text-2xl font-bold text-[var(--skin-accent,#ef4444)] scale-105 drop-shadow-[0_0_16px_var(--skin-glow,rgba(239,68,68,0.5))]'
                 : skinId === 'cassette'

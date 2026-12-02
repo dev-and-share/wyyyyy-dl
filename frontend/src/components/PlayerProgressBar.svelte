@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatTime } from '../lib/utils';
+  import { appAnimationState } from '../lib/appAnimationState.svelte';
 
   let {
     curTime = 0,
@@ -60,42 +61,41 @@
     onmousemove={handleMouseMove}
     onmouseleave={handleMouseLeave}
   >
-    <!-- 背景轨 -->
+    <!-- 背景轨 + GPU scaleX 填充轨 (杜绝 250ms timeupdate 触发全宽 width 重排) -->
     <div
-      class="w-full h-1 group-hover:h-1.5 rounded-full transition-all duration-150 {skinId === 'winamp'
+      class="relative w-full h-1 group-hover:h-1.5 rounded-full overflow-hidden transition-[height] duration-150 {skinId === 'winamp'
         ? 'bg-[#0b140d] border border-[#1b3d22]'
         : skinId === 'cassette'
           ? 'bg-[#15171c] border border-white/10'
           : skinId === 'spring'
             ? 'bg-emerald-950/60 border border-emerald-500/20'
             : 'bg-black/10 dark:bg-white/15'}"
-    ></div>
-
-    <!-- 播放进度填充 -->
-    <div
-      class="absolute left-0 h-1 group-hover:h-1.5 rounded-full transition-all duration-75 pointer-events-none {skinId === 'winamp'
-        ? 'bg-gradient-to-r from-emerald-600 to-[#10b981]'
-        : skinId === 'aurora'
-          ? 'bg-gradient-to-r from-[var(--skin-dominant,#8b5cf6)] to-[var(--skin-accent,#ef4444)] shadow-[0_0_8px_var(--skin-glow,rgba(239,68,68,0.5))]'
-          : skinId === 'cassette'
-            ? 'bg-gradient-to-r from-amber-700 to-emerald-500'
-            : skinId === 'spring'
-              ? 'bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-400 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
-              : skinId === 'sakura'
-                ? 'bg-gradient-to-r from-pink-500 via-rose-400 to-pink-300 shadow-[0_0_8px_rgba(255,64,129,0.6)]'
-                : skinId === 'summer'
-                  ? 'bg-gradient-to-r from-sky-600 via-sky-400 to-cyan-300 shadow-[0_0_8px_rgba(56,189,248,0.6)]'
-                  : skinId === 'autumn'
-                    ? 'bg-gradient-to-r from-amber-600 via-yellow-500 to-yellow-300 shadow-[0_0_8px_rgba(250,204,21,0.6)]'
-                    : skinId === 'winter'
-                      ? 'bg-gradient-to-r from-slate-400 via-slate-100 to-white shadow-[0_0_8px_rgba(255,255,255,0.7)]'
-                      : 'bg-gradient-to-r from-red-500 to-amber-500'}"
-      style="width: {progressRatio * 100}%;"
-    ></div>
+    >
+      <div
+        class="w-full h-full origin-left pointer-events-none {appAnimationState.active ? 'transition-transform duration-100 ease-linear' : 'transition-none'} {skinId === 'winamp'
+          ? 'bg-gradient-to-r from-emerald-600 to-[#10b981]'
+          : skinId === 'aurora'
+            ? 'bg-gradient-to-r from-[var(--skin-dominant,#8b5cf6)] to-[var(--skin-accent,#ef4444)]'
+            : skinId === 'cassette'
+              ? 'bg-gradient-to-r from-amber-700 to-emerald-500'
+              : skinId === 'spring'
+                ? 'bg-gradient-to-r from-emerald-600 via-emerald-400 to-teal-400'
+                : skinId === 'sakura'
+                  ? 'bg-gradient-to-r from-pink-500 via-rose-400 to-pink-300'
+                  : skinId === 'summer'
+                    ? 'bg-gradient-to-r from-sky-600 via-sky-400 to-cyan-300'
+                    : skinId === 'autumn'
+                      ? 'bg-gradient-to-r from-amber-600 via-yellow-500 to-yellow-300'
+                      : skinId === 'winter'
+                        ? 'bg-gradient-to-r from-slate-400 via-slate-100 to-white'
+                        : 'bg-gradient-to-r from-red-500 to-amber-500'}"
+        style="transform: scaleX({Math.min(1, Math.max(0, progressRatio))});"
+      ></div>
+    </div>
 
     <!-- 拖拽/悬浮滑块手柄 -->
     <div
-      class="absolute w-2.5 h-2.5 -ml-1 rounded-full shadow-md scale-90 group-hover:scale-125 transition-all duration-150 pointer-events-none {skinId === 'winamp'
+      class="absolute w-2.5 h-2.5 -ml-1 rounded-full shadow-md scale-90 group-hover:scale-125 transition-opacity duration-150 pointer-events-none {skinId === 'winamp'
         ? 'rounded-xs w-2 h-3.5 -ml-1 bg-neutral-300 border border-neutral-700 opacity-90'
         : 'bg-white opacity-0 group-hover:opacity-100'}"
       style="left: {progressRatio * 100}%;"

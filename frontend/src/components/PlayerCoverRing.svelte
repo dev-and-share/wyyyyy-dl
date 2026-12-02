@@ -32,7 +32,7 @@
   <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none rounded-full" viewBox="0 0 50 50">
     <circle class="fill-none stroke-black/5 dark:stroke-white/10" stroke-width="2.5" cx="25" cy="25" r="23" />
     <circle
-      class="fill-none transition-[stroke-dashoffset] duration-200 ease-linear"
+      class="fill-none {appAnimationState.shellActive ? 'transition-[stroke-dashoffset] duration-200 ease-linear' : 'transition-none'}"
       stroke-width="2.5"
       stroke-linecap="round"
       cx="25"

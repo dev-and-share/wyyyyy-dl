@@ -4,6 +4,7 @@
   import { platform } from '../lib/utils';
   import { t } from '../lib/i18n/index.svelte';
   import { MessageSquare } from '@lucide/svelte';
+  import { appAnimationState } from '../lib/appAnimationState.svelte';
 
   let {
     track,
@@ -190,10 +191,10 @@
   onmouseenter={onBottomZoneEnter}
   title={t('player.expandControls') || '显示控制面板'}
 >
-  <div class="w-full h-[2px] bg-white/10 hover:h-[3px] transition-all">
+  <div class="w-full h-[2px] bg-white/10 hover:h-[3px] transition-[height] duration-150 overflow-hidden">
     <div
-      class="h-full bg-gradient-to-r from-red-500 to-rose-400 rounded-r-full transition-all duration-300"
-      style="width: {duration ? Math.min(100, (currentTime / duration) * 100) : 0}%; box-shadow: 0 0 6px rgba(244, 63, 94, 0.6);"
+      class="w-full h-full origin-left bg-gradient-to-r from-red-500 to-rose-400 will-change-transform {appAnimationState.active ? 'transition-transform duration-150 ease-linear' : 'transition-none'}"
+      style="transform: scaleX({duration ? Math.min(1, Math.max(0, currentTime / duration)) : 0});"
     ></div>
   </div>
 </div>

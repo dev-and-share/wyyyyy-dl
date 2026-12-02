@@ -3,6 +3,7 @@
   import type { SkinStageProps } from './skinTypes';
   import TrackQuickActions from '../TrackQuickActions.svelte';
   import { t } from '../../lib/i18n/index.svelte';
+  import { appAnimationState } from '../../lib/appAnimationState.svelte';
 
   let {
     track,
@@ -75,7 +76,7 @@
       >
         <img
           src={formatCoverUrl(track?.cover, 400)}
-          class="w-full h-full rounded-full object-cover shadow-inner {playing ? 'animate-[spin_20s_linear_infinite]' : ''}"
+          class="w-full h-full rounded-full object-cover shadow-inner transform-gpu {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
           alt={t('player.cover')}
           referrerpolicy="no-referrer"
           onerror={(e) => {

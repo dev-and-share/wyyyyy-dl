@@ -2,6 +2,7 @@
   import PlayerIcon, { type PlayerIconName } from './PlayerIcon.svelte';
   import { formatTime } from '../lib/utils';
   import { t } from '../lib/i18n/index.svelte';
+  import { appAnimationState } from '../lib/appAnimationState.svelte';
 
   let {
     playing = false,
@@ -117,13 +118,13 @@
       onmousedown={handleMouseDown}
     >
       <!-- 凹槽背景轨 (深凹微弱暗线) -->
-      <div class="w-full h-[2px] group-hover:h-[3px] rounded-full bg-white/[0.08] transition-all duration-200"></div>
-
-      <!-- 微光纯净填充轨 (如银丝般低调，悬停微亮) -->
-      <div
-        class="absolute left-0 h-[2px] group-hover:h-[3px] rounded-full bg-white/45 group-hover:bg-white/75 pointer-events-none transition-all duration-75"
-        style="width: {displayRatio * 100}%;"
-      ></div>
+      <div class="w-full h-[2px] group-hover:h-[3px] rounded-full bg-white/[0.08] transition-[height] duration-200 overflow-hidden">
+        <!-- 微光纯净填充轨 (使用 scaleX 合成变换避免每秒多次触发 width 布局重排) -->
+        <div
+          class="w-full h-full origin-left bg-white/45 group-hover:bg-white/75 pointer-events-none {appAnimationState.active && !isDragging ? 'transition-transform duration-100 ease-linear' : 'transition-none'}"
+          style="transform: scaleX({displayRatio});"
+        ></div>
+      </div>
 
       <!-- 仅在悬停或拖拽时显现的微型银点 -->
       <div

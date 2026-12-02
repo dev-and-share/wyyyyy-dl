@@ -4,6 +4,7 @@
   import { calculateTapeRadii } from './cassetteHelper';
   import TrackQuickActions from '../TrackQuickActions.svelte';
   import { t } from '../../lib/i18n/index.svelte';
+  import { appAnimationState } from '../../lib/appAnimationState.svelte';
 
   let {
     track,
@@ -89,12 +90,12 @@
       <div class="relative flex items-center justify-center">
         <!-- 褐色磁带圈 -->
         <div
-          class="rounded-full bg-[#3b2416] transition-all duration-300 border border-[#2b180d] shadow-inner"
+          class="rounded-full bg-[#3b2416] {appAnimationState.active ? 'transition-all duration-300' : 'transition-none'} border border-[#2b180d] shadow-inner"
           style="width: {tapeRadii.left * 2}px; height: {tapeRadii.left * 2}px;"
         ></div>
         <!-- 白色机械六齿轮 -->
         <div
-          class="absolute w-8 h-8 md:w-9 md:h-9 rounded-full bg-neutral-200 border-2 border-neutral-400 flex items-center justify-center shadow-md {playing ? 'animate-[spin_4s_linear_infinite]' : ''}"
+          class="absolute w-8 h-8 md:w-9 md:h-9 rounded-full bg-neutral-200 border-2 border-neutral-400 flex items-center justify-center shadow-md transform-gpu {playing && appAnimationState.active ? 'animate-[spin_4s_linear_infinite]' : ''}"
         >
           <div class="w-4 h-4 rounded-full bg-neutral-900 border border-neutral-600 flex items-center justify-center">
             <div class="w-1.5 h-1.5 rounded-full bg-neutral-400"></div>
@@ -108,12 +109,12 @@
       <div class="relative flex items-center justify-center">
         <!-- 褐色磁带圈 -->
         <div
-          class="rounded-full bg-[#3b2416] transition-all duration-300 border border-[#2b180d] shadow-inner"
+          class="rounded-full bg-[#3b2416] {appAnimationState.active ? 'transition-all duration-300' : 'transition-none'} border border-[#2b180d] shadow-inner"
           style="width: {tapeRadii.right * 2}px; height: {tapeRadii.right * 2}px;"
         ></div>
         <!-- 白色机械六齿轮 -->
         <div
-          class="absolute w-8 h-8 md:w-9 md:h-9 rounded-full bg-neutral-200 border-2 border-neutral-400 flex items-center justify-center shadow-md {playing ? 'animate-[spin_4s_linear_infinite]' : ''}"
+          class="absolute w-8 h-8 md:w-9 md:h-9 rounded-full bg-neutral-200 border-2 border-neutral-400 flex items-center justify-center shadow-md transform-gpu {playing && appAnimationState.active ? 'animate-[spin_4s_linear_infinite]' : ''}"
         >
           <div class="w-4 h-4 rounded-full bg-neutral-900 border border-neutral-600 flex items-center justify-center">
             <div class="w-1.5 h-1.5 rounded-full bg-neutral-400"></div>

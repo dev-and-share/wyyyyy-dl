@@ -3,6 +3,7 @@
   import type { SkinStageProps } from './skinTypes';
   import TrackQuickActions from '../TrackQuickActions.svelte';
   import { t } from '../../lib/i18n/index.svelte';
+  import { appAnimationState } from '../../lib/appAnimationState.svelte';
 
   let {
     track,
@@ -64,7 +65,7 @@
       style="background: radial-gradient(circle, #5b1339 0%, #380b23 60%, #1a0410 100%);"
     >
       <!-- 唱盘外圈随音乐起伏环绕的落樱花瓣 -->
-      <div class="absolute -inset-3 pointer-events-none {playing ? 'animate-[spin_25s_linear_infinite]' : ''}">
+      <div class="absolute -inset-3 pointer-events-none transform-gpu {playing && appAnimationState.active ? 'animate-[spin_25s_linear_infinite]' : ''}">
         <span class="absolute top-0 left-1/4 text-xs select-none opacity-85 drop-shadow-[0_2px_6px_rgba(255,64,129,0.6)] rotate-12">🌸</span>
         <span class="absolute bottom-2 right-1/4 text-[10px] select-none opacity-75 drop-shadow-[0_2px_6px_rgba(255,64,129,0.6)] -rotate-45">🌸</span>
         <span class="absolute top-1/2 -right-1 text-[11px] select-none opacity-65 drop-shadow-[0_2px_6px_rgba(255,64,129,0.6)] rotate-90">🌸</span>
@@ -82,7 +83,7 @@
       >
         <img
           src={formatCoverUrl(track?.cover, 400)}
-          class="w-full h-full rounded-full object-cover shadow-inner {playing ? 'animate-[spin_20s_linear_infinite]' : ''}"
+          class="w-full h-full rounded-full object-cover shadow-inner transform-gpu {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
           alt={t('player.cover')}
           referrerpolicy="no-referrer"
           onerror={(e) => {

@@ -3,6 +3,7 @@
   import type { SkinStageProps } from './skinTypes';
   import TrackQuickActions from '../TrackQuickActions.svelte';
   import { t } from '../../lib/i18n/index.svelte';
+  import { appAnimationState } from '../../lib/appAnimationState.svelte';
 
   let {
     track,
@@ -66,14 +67,14 @@
       style="background: radial-gradient(circle, #0ea5e9 0%, #0284c7 45%, #073860 100%);"
     >
       <!-- 环绕蔚蓝唱盘起舞的夏蝶与向日葵金光 -->
-      <div class="absolute -inset-3 pointer-events-none {playing ? 'animate-[spin_32s_linear_infinite]' : ''}">
+      <div class="absolute -inset-3 pointer-events-none transform-gpu {playing && appAnimationState.active ? 'animate-[spin_32s_linear_infinite]' : ''}">
         <span class="absolute -top-1 left-1/3 text-xs select-none opacity-90 drop-shadow-[0_2px_8px_rgba(56,189,248,0.7)] rotate-12">🦋</span>
         <span class="absolute bottom-1 right-1/3 text-[10px] select-none opacity-80 drop-shadow-[0_2px_6px_rgba(250,204,21,0.7)] -rotate-45">🌻</span>
       </div>
 
       <!-- 晴空蔚蓝与向日葵金相间同心声槽 -->
       <div
-        class="absolute -inset-1 rounded-full pointer-events-none opacity-30 {playing ? 'animate-[spin_40s_linear_infinite]' : ''}"
+        class="absolute -inset-1 rounded-full pointer-events-none opacity-30 transform-gpu {playing && appAnimationState.active ? 'animate-[spin_40s_linear_infinite]' : ''}"
         style="background: repeating-conic-gradient(from 0deg, #38bdf8 0deg 8deg, transparent 8deg 15deg, #facc15 15deg 18deg, transparent 18deg 30deg);"
       ></div>
 
@@ -83,7 +84,7 @@
       >
         <img
           src={formatCoverUrl(track?.cover, 400)}
-          class="w-full h-full rounded-full object-cover shadow-inner {playing ? 'animate-[spin_20s_linear_infinite]' : ''}"
+          class="w-full h-full rounded-full object-cover shadow-inner transform-gpu {playing && appAnimationState.active ? 'animate-[spin_20s_linear_infinite]' : ''}"
           alt={t('player.cover')}
           referrerpolicy="no-referrer"
           onerror={(e) => {

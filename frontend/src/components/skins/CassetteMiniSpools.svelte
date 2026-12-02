@@ -2,6 +2,7 @@
   import { DEFAULT_VINYL_COVER, formatCoverUrl } from '../../lib/utils';
   import { calculateTapeRadii } from './cassetteHelper';
   import { t } from '../../lib/i18n/index.svelte';
+  import { appAnimationState } from '../../lib/appAnimationState.svelte';
 
   let {
     cover = DEFAULT_VINYL_COVER,
@@ -31,11 +32,11 @@
   <!-- 左轴轮 -->
   <div class="relative flex items-center justify-center">
     <div
-      class="rounded-full bg-[#3b2416] border border-[#2b180d] transition-all duration-300"
+      class="rounded-full bg-[#3b2416] border border-[#2b180d] {appAnimationState.shellActive ? 'transition-all duration-300' : 'transition-none'}"
       style="width: {radii.left * 2}px; height: {radii.left * 2}px;"
     ></div>
     <div
-      class="absolute w-4 h-4 rounded-full bg-neutral-200 border border-neutral-400 flex items-center justify-center shadow-xs {playing ? 'animate-[spin_4s_linear_infinite]' : ''}"
+      class="absolute w-4 h-4 rounded-full bg-neutral-200 border border-neutral-400 flex items-center justify-center shadow-xs {playing && appAnimationState.shellActive ? 'animate-[spin_4s_linear_infinite]' : ''}"
     >
       <div class="w-1.5 h-1.5 rounded-full bg-neutral-900"></div>
     </div>
@@ -58,11 +59,11 @@
   <!-- 右轴轮 -->
   <div class="relative flex items-center justify-center">
     <div
-      class="rounded-full bg-[#3b2416] border border-[#2b180d] transition-all duration-300"
+      class="rounded-full bg-[#3b2416] border border-[#2b180d] {appAnimationState.shellActive ? 'transition-all duration-300' : 'transition-none'}"
       style="width: {radii.right * 2}px; height: {radii.right * 2}px;"
     ></div>
     <div
-      class="absolute w-4 h-4 rounded-full bg-neutral-200 border border-neutral-400 flex items-center justify-center shadow-xs {playing ? 'animate-[spin_4s_linear_infinite]' : ''}"
+      class="absolute w-4 h-4 rounded-full bg-neutral-200 border border-neutral-400 flex items-center justify-center shadow-xs {playing && appAnimationState.shellActive ? 'animate-[spin_4s_linear_infinite]' : ''}"
     >
       <div class="w-1.5 h-1.5 rounded-full bg-neutral-900"></div>
     </div>

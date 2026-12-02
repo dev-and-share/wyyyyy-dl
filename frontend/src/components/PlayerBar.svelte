@@ -93,13 +93,13 @@
         <!-- 复古磁带微型卡夹 -->
         <div class="w-16 h-11 rounded-lg bg-[#181a1f] border border-white/20 shadow-2xl p-1 flex items-center justify-around">
           <div class="w-4 h-4 rounded-full bg-[#3b2416] border border-neutral-600 flex items-center justify-center">
-            <div class="w-2 h-2 rounded-full bg-white {playing ? 'animate-[spin_4s_linear_infinite]' : ''}"></div>
+            <div class="w-2 h-2 rounded-full bg-white {playing && appAnimationState.shellActive ? 'animate-[spin_4s_linear_infinite]' : ''}"></div>
           </div>
           <div class="w-5 h-5 rounded overflow-hidden border border-white/30">
             <img src={formatCoverUrl(curTrack?.cover, 60)} alt={t('player.cover')} class="w-full h-full object-cover" />
           </div>
           <div class="w-4 h-4 rounded-full bg-[#3b2416] border border-neutral-600 flex items-center justify-center">
-            <div class="w-2 h-2 rounded-full bg-white {playing ? 'animate-[spin_4s_linear_infinite]' : ''}"></div>
+            <div class="w-2 h-2 rounded-full bg-white {playing && appAnimationState.shellActive ? 'animate-[spin_4s_linear_infinite]' : ''}"></div>
           </div>
         </div>
       {:else if skin.current === 'aurora'}
@@ -136,7 +136,7 @@
             </defs>
             <circle class="fill-none stroke-white/10 stroke-[3]" cx="27" cy="27" r="23" />
             <circle
-              class="fill-none stroke-[3] stroke-linecap-round transition-[stroke-dashoffset] duration-250 ease-out"
+              class="fill-none stroke-[3] stroke-linecap-round {appAnimationState.shellActive ? 'transition-[stroke-dashoffset] duration-250 ease-out' : 'transition-none'}"
               cx="27"
               cy="27"
               r="23"
