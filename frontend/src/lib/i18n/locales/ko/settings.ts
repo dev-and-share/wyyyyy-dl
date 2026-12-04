@@ -241,5 +241,14 @@ export default {
   'settings.diag.hudEventsTitle': '최근 이벤트 ({count})',
   'settings.diag.hudAutoOn': '자동 전송: 켜짐',
   'settings.diag.hudAutoOff': '자동 전송: 꺼짐',
-  'settings.diag.hudShortcutHint': 'Shift + D'
+  'settings.diag.hudShortcutHint': 'Shift + D',
+
+  // 🖥️ 데스크톱 백그라운드 / 포커스 해제 애니메이션 정책
+  'settings.desktopAnimationPolicyTitle': '백그라운드 / 비활성 창 애니메이션',
+  'settings.desktopAnimationPolicyDesc': '데스크톱에서 다른 창 사용 또는 창 겹침 시 회전판·파티클 애니메이션 동작을 제어합니다',
+  'settings.desktopAnimPolicyBlur': '포커스 잃으면 일시정지',
+  'settings.desktopAnimPolicyOccluded': '완전히 가려질 때만 정지',
+  'settings.desktopAnimPolicyBlurHint': '다른 앱으로 전환하면 즉시 정지해 GPU를 절약합니다 (모바일은 영향 없음)',
+  'settings.desktopAnimPolicyOccludedHint': '창의 일부라도 보이면 계속 재생되며, 완전히 가려지거나 최소화·탭 전환 시 멈춥니다',
+  'settings.desktopAnimPolicyToast': '백그라운드 애니메이션 정책 변경: {mode}'
 } as const;

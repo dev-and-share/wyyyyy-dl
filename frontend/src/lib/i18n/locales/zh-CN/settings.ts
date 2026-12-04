@@ -241,5 +241,14 @@ export default {
   'settings.diag.hudEventsTitle': '近期事件流 ({count})',
   'settings.diag.hudAutoOn': '自动上报: 开',
   'settings.diag.hudAutoOff': '自动上报: 关',
-  'settings.diag.hudShortcutHint': 'Shift + D'
+  'settings.diag.hudShortcutHint': 'Shift + D',
+
+  // 🖥️ 桌面端后台 / 失焦动画节能策略
+  'settings.desktopAnimationPolicyTitle': '后台 / 失焦动画策略',
+  'settings.desktopAnimationPolicyDesc': '按桌面分屏习惯控制窗口失焦或被遮挡时的转盘与粒子动画行为',
+  'settings.desktopAnimPolicyBlur': '失焦即暂停',
+  'settings.desktopAnimPolicyOccluded': '仅完全遮挡时暂停',
+  'settings.desktopAnimPolicyBlurHint': '切到其他软件即停帧省 GPU，适合专注于其他窗口时降耗（移动端不受影响）',
+  'settings.desktopAnimPolicyOccludedHint': '窗口只要还露出一部分就继续动画；完全被遮挡、最小化或切换标签页后自动暂停',
+  'settings.desktopAnimPolicyToast': '后台动画策略已切换为：{mode}'
 } as const;

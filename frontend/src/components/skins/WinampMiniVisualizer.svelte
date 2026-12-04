@@ -108,7 +108,6 @@
     gate = createAnimationGate({
       playing: untrack(() => playing),
       notPlayingPolicy: 'run',
-      pauseOnDesktopBlur: true,
       element: canvasEl,
       onModeChange: (mode) => {
         if (mode === 'stop') {

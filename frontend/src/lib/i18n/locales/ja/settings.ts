@@ -241,5 +241,14 @@ export default {
   'settings.diag.hudEventsTitle': '最近のイベント ({count})',
   'settings.diag.hudAutoOn': '自動送信: ON',
   'settings.diag.hudAutoOff': '自動送信: OFF',
-  'settings.diag.hudShortcutHint': 'Shift + D'
+  'settings.diag.hudShortcutHint': 'Shift + D',
+
+  // 🖥️ デスクトップのバックグラウンド / 非フォーカス時アニメーション設定
+  'settings.desktopAnimationPolicyTitle': 'バックグラウンド / 非フォーカス時のアニメーション',
+  'settings.desktopAnimationPolicyDesc': 'デスクトップで別ウィンドウ操作時や重なり時のディスク回転・パーティクル動作を設定します',
+  'settings.desktopAnimPolicyBlur': '非フォーカス時に一時停止',
+  'settings.desktopAnimPolicyOccluded': '完全に隠れた時のみ停止',
+  'settings.desktopAnimPolicyBlurHint': '別アプリに切り替えると即座に停止して GPU を節約します（モバイルは影響しません）',
+  'settings.desktopAnimPolicyOccludedHint': 'ウィンドウの一部が見えていれば継続し、完全に覆われた時や最小化・タブ切替時に停止します',
+  'settings.desktopAnimPolicyToast': 'バックグラウンド動作を切り替えました: {mode}'
 } as const;

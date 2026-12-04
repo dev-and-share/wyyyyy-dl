@@ -14,6 +14,61 @@ import { platform } from './platform';
 
 export type AnimationRunMode = 'run' | 'throttle' | 'stop';
 export type NotPlayingPolicy = 'run' | 'throttle' | 'stop';
+export type DesktopAnimationPolicy = 'pause_on_blur' | 'pause_when_occluded';
+
+export const DESKTOP_ANIMATION_POLICY_STORAGE_KEY = 'wyy_desktop_animation_policy';
+
+const desktopPolicyListeners = new Set<(policy: DesktopAnimationPolicy) => void>();
+let fallbackDesktopPolicy: DesktopAnimationPolicy = 'pause_on_blur';
+
+export function normalizeDesktopAnimationPolicy(raw: unknown): DesktopAnimationPolicy {
+  return raw === 'pause_when_occluded' ? 'pause_when_occluded' : 'pause_on_blur';
+}
+
+/**
+ * 读取桌面端失焦/遮挡动画节能策略，默认为 'pause_on_blur'。
+ */
+export function getDesktopAnimationPolicy(): DesktopAnimationPolicy {
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const stored = localStorage.getItem(DESKTOP_ANIMATION_POLICY_STORAGE_KEY);
+      if (stored !== null) {
+        return normalizeDesktopAnimationPolicy(stored);
+      }
+      return 'pause_on_blur';
+    } catch {
+      return fallbackDesktopPolicy;
+    }
+  }
+  return fallbackDesktopPolicy;
+}
+
+/**
+ * 设置并持久化桌面端失焦/遮挡动画策略，并同步通知所有已挂载的门控器。
+ */
+export function setDesktopAnimationPolicy(policy: DesktopAnimationPolicy): void {
+  const normalized = normalizeDesktopAnimationPolicy(policy);
+  fallbackDesktopPolicy = normalized;
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(DESKTOP_ANIMATION_POLICY_STORAGE_KEY, normalized);
+    } catch {
+      // 忽略隐身模式/存储受限场景
+    }
+  }
+  for (const listener of desktopPolicyListeners) {
+    listener(normalized);
+  }
+}
+
+export function subscribeDesktopAnimationPolicy(
+  listener: (policy: DesktopAnimationPolicy) => void
+): () => void {
+  desktopPolicyListeners.add(listener);
+  return () => {
+    desktopPolicyListeners.delete(listener);
+  };
+}
 
 export interface DesktopEnvSnapshot {
   isIOS: boolean;
@@ -156,7 +211,10 @@ function addMediaListener(mql: MediaQueryList | null, handler: () => void): () =
  */
 export function createAnimationGate(options: AnimationGateOptions = {}): AnimationGate {
   const notPlayingPolicy: NotPlayingPolicy = options.notPlayingPolicy ?? 'run';
-  const pauseOnDesktopBlur = options.pauseOnDesktopBlur ?? true;
+  const hasExplicitPauseOnBlur = typeof options.pauseOnDesktopBlur === 'boolean';
+  let pauseOnDesktopBlur = hasExplicitPauseOnBlur
+    ? Boolean(options.pauseOnDesktopBlur)
+    : getDesktopAnimationPolicy() === 'pause_on_blur';
   const runIntervalMs = options.maxFps && options.maxFps > 0 ? 1000 / options.maxFps : 0;
   const throttleIntervalMs = 1000 / Math.max(1, options.throttleFps ?? 20);
   const isIOSOverride = options.isIOS;
@@ -271,6 +329,21 @@ export function createAnimationGate(options: AnimationGateOptions = {}): Animati
     notifyIfChanged();
   };
 
+  const applyPolicy = (policy: DesktopAnimationPolicy) => {
+    if (hasExplicitPauseOnBlur) return;
+    const nextPauseOnBlur = policy === 'pause_on_blur';
+    if (nextPauseOnBlur !== pauseOnDesktopBlur) {
+      pauseOnDesktopBlur = nextPauseOnBlur;
+      notifyIfChanged();
+    }
+  };
+
+  const onStorageChange = (e: StorageEvent) => {
+    if (e.key === DESKTOP_ANIMATION_POLICY_STORAGE_KEY) {
+      applyPolicy(normalizeDesktopAnimationPolicy(e.newValue));
+    }
+  };
+
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisibilityChange);
   }
@@ -278,7 +351,13 @@ export function createAnimationGate(options: AnimationGateOptions = {}): Animati
     window.addEventListener('focus', onWindowFocus);
     window.addEventListener('blur', onWindowBlur);
     window.addEventListener('resize', onPointerEnvChange);
+    if (!hasExplicitPauseOnBlur) {
+      window.addEventListener('storage', onStorageChange);
+    }
   }
+  const removePolicySubscription = hasExplicitPauseOnBlur
+    ? () => {}
+    : subscribeDesktopAnimationPolicy(applyPolicy);
   const removeReducedMotion = addMediaListener(reducedMotionMql, onReducedMotionChange);
   const removeFinePointer = addMediaListener(finePointerMql, onPointerEnvChange);
 
@@ -327,7 +406,11 @@ export function createAnimationGate(options: AnimationGateOptions = {}): Animati
         window.removeEventListener('focus', onWindowFocus);
         window.removeEventListener('blur', onWindowBlur);
         window.removeEventListener('resize', onPointerEnvChange);
+        if (!hasExplicitPauseOnBlur) {
+          window.removeEventListener('storage', onStorageChange);
+        }
       }
+      removePolicySubscription();
       removeReducedMotion();
       removeFinePointer();
     }

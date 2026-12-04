@@ -241,5 +241,14 @@ export default {
   'settings.diag.hudEventsTitle': 'Recent Event Stream ({count})',
   'settings.diag.hudAutoOn': 'Auto-Report: ON',
   'settings.diag.hudAutoOff': 'Auto-Report: OFF',
-  'settings.diag.hudShortcutHint': 'Shift + D'
+  'settings.diag.hudShortcutHint': 'Shift + D',
+
+  // 🖥️ Desktop Background / Unfocused Animation Policy
+  'settings.desktopAnimationPolicyTitle': 'Background / Unfocused Animation',
+  'settings.desktopAnimationPolicyDesc': 'Control how turntable and particle animations behave when the desktop window is unfocused or overlapped',
+  'settings.desktopAnimPolicyBlur': 'Pause on Unfocus',
+  'settings.desktopAnimPolicyOccluded': 'Pause When Fully Covered',
+  'settings.desktopAnimPolicyBlurHint': 'Pauses immediately when switching to another app to save GPU (mobile is unaffected)',
+  'settings.desktopAnimPolicyOccludedHint': 'Keeps animating while any part of the window stays visible; pauses when fully covered, minimized, or hidden',
+  'settings.desktopAnimPolicyToast': 'Background animation policy: {mode}'
 } as const;

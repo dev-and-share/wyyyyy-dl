@@ -13,6 +13,7 @@
   import SettingsUserProfileSection from './settings/SettingsUserProfileSection.svelte';
   import SettingsCustomBgSection from './settings/SettingsCustomBgSection.svelte';
   import SettingsDiagnosticsSection from './settings/SettingsDiagnosticsSection.svelte';
+  import SettingsAnimationPolicyControl from './settings/SettingsAnimationPolicyControl.svelte';
   import { getF3TimeoutMinutes, setF3TimeoutMinutes } from '../lib/iosF3KeepAlive';
   import {
     hasPendingPwaUpdate,
@@ -249,6 +250,9 @@
           </button>
         {/each}
       </div>
+
+      <!-- Desktop Background / Unfocused Animation Policy -->
+      <SettingsAnimationPolicyControl {showToast} />
     </section>
 
     <!-- Section 2.5: Language -->

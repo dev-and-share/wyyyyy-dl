@@ -4,17 +4,23 @@
  * 自动将 active 置为 false（SP 移动端免疫 blur 失焦），使 CSS 旋转与流光动画一并暂停。
  */
 
-import { createAnimationGate } from './animationVisibility';
+import {
+  createAnimationGate,
+  getDesktopAnimationPolicy,
+  setDesktopAnimationPolicy,
+  subscribeDesktopAnimationPolicy,
+  type DesktopAnimationPolicy
+} from './animationVisibility';
 
 class AppAnimationState {
   active = $state(true);
   immersiveOverlayOpen = $state(false);
+  desktopPolicy = $state<DesktopAnimationPolicy>(getDesktopAnimationPolicy());
   shellActive = $derived(this.active && !this.immersiveOverlayOpen);
 
   private gate = createAnimationGate({
     playing: true,
     notPlayingPolicy: 'run',
-    pauseOnDesktopBlur: true,
     onModeChange: (mode) => {
       this.active = mode !== 'stop';
     }
@@ -22,10 +28,18 @@ class AppAnimationState {
 
   constructor() {
     this.active = this.gate.shouldRun();
+    subscribeDesktopAnimationPolicy((policy) => {
+      this.desktopPolicy = policy;
+    });
   }
 
   setImmersiveOverlayOpen(open: boolean) {
     this.immersiveOverlayOpen = open;
+  }
+
+  setDesktopPolicy(policy: DesktopAnimationPolicy) {
+    setDesktopAnimationPolicy(policy);
+    this.desktopPolicy = getDesktopAnimationPolicy();
   }
 }
 

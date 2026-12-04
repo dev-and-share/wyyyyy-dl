@@ -42,7 +42,6 @@ export class AudioVisualizerEngine {
       this.gate = createAnimationGate({
         playing: true,
         notPlayingPolicy: 'run',
-        pauseOnDesktopBlur: true,
         onModeChange: (mode) => {
           if (mode === 'stop') {
             this.cancelLoops();

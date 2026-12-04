@@ -3,6 +3,9 @@ import {
   shouldEnableDesktopBlurGuard,
   evaluateAnimationMode,
   createAnimationGate,
+  getDesktopAnimationPolicy,
+  setDesktopAnimationPolicy,
+  DESKTOP_ANIMATION_POLICY_STORAGE_KEY,
   type AnimationGateSnapshot
 } from './animationVisibility';
 
@@ -127,6 +130,8 @@ describe('createAnimationGate lifecycle & throttling', () => {
   let reducedMotionMatches = false;
 
   beforeEach(() => {
+    localStorage.clear();
+    setDesktopAnimationPolicy('pause_on_blur');
     finePointerMatches = true;
     reducedMotionMatches = false;
 
@@ -297,5 +302,62 @@ describe('createAnimationGate lifecycle & throttling', () => {
 
     gate.destroy();
     expect(disconnectSpy).toHaveBeenCalled();
+  });
+
+  it('switches live gates between pause_on_blur and pause_when_occluded dynamically', () => {
+    const onModeChange = vi.fn();
+    const gate = createAnimationGate({
+      playing: true,
+      isIOS: false,
+      onModeChange
+    });
+
+    expect(getDesktopAnimationPolicy()).toBe('pause_on_blur');
+    window.dispatchEvent(new Event('blur'));
+    expect(gate.getMode()).toBe('stop');
+
+    // 切换为“仅完全遮挡时暂停”：哪怕仍处于失焦状态，窗口部分可见时也立刻恢复运行
+    setDesktopAnimationPolicy('pause_when_occluded');
+    expect(getDesktopAnimationPolicy()).toBe('pause_when_occluded');
+    expect(localStorage.getItem(DESKTOP_ANIMATION_POLICY_STORAGE_KEY)).toBe('pause_when_occluded');
+    expect(gate.getMode()).toBe('run');
+    expect(onModeChange).toHaveBeenLastCalledWith('run');
+
+    // 即便选择仅遮挡暂停，窗口被完全遮挡/切走(visibilityState=hidden)时依然会停帧
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'hidden',
+      writable: true,
+      configurable: true
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(gate.getMode()).toBe('stop');
+
+    Object.defineProperty(document, 'visibilityState', {
+      value: 'visible',
+      writable: true,
+      configurable: true
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(gate.getMode()).toBe('run');
+
+    // 切回“失焦即暂停”且窗口仍失焦时，立即暂停
+    setDesktopAnimationPolicy('pause_on_blur');
+    expect(gate.getMode()).toBe('stop');
+
+    gate.destroy();
+  });
+
+  it('respects explicit pauseOnDesktopBlur override over global policy', () => {
+    setDesktopAnimationPolicy('pause_when_occluded');
+    const explicitBlurGate = createAnimationGate({
+      playing: true,
+      isIOS: false,
+      pauseOnDesktopBlur: true
+    });
+
+    window.dispatchEvent(new Event('blur'));
+    expect(explicitBlurGate.getMode()).toBe('stop');
+
+    explicitBlurGate.destroy();
   });
 });

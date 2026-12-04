@@ -194,4 +194,23 @@ describe('TopBar & SettingsDrawer Integration', () => {
     expect(updateBtn.textContent).toContain('v5.5.99');
     expect(updateBtn.textContent).toContain('点击更新');
   });
+
+  it('renders desktop animation policy control inside Appearance section and updates policy', async () => {
+    const showToast = vi.fn();
+    render(SettingsDrawer, {
+      repeat: false,
+      themeMode: 'dark',
+      onToggleRepeat: vi.fn(),
+      onSelectTheme: vi.fn(),
+      onOpenPeq: vi.fn(),
+      onClose: vi.fn(),
+      showToast
+    });
+
+    const occludedBtn = screen.getByTestId('btn-anim-policy-occluded');
+    expect(occludedBtn).toBeTruthy();
+    await fireEvent.click(occludedBtn);
+    expect(localStorage.getItem('wyy_desktop_animation_policy')).toBe('pause_when_occluded');
+    expect(showToast).toHaveBeenCalled();
+  });
 });
