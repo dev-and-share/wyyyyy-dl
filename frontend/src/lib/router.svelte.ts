@@ -201,11 +201,18 @@ export function switchTab(n: ActiveTab): void {
   } catch {}
 }
 
+function closeImmersiveOverlay(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('wyy:close-lyric-modal'));
+  }
+}
+
 export function jumpToAlbum(id: string, name?: string): void {
   routerState.albumId = String(id || '').trim();
   routerState.albumName = String(name || '').trim();
   routerState.albumTrigger = (routerState.albumTrigger || 0) + 1;
   switchTab(AppRoute.SEARCH);
+  closeImmersiveOverlay();
 }
 
 export function jumpToPlaylist(id: string): void {
@@ -214,6 +221,7 @@ export function jumpToPlaylist(id: string): void {
   routerState.playlistTrigger = (routerState.playlistTrigger || 0) + 1;
   routerState.tab = AppRoute.PLAYLIST;
   history.pushState(null, '', RouteUrl.playlist(pid));
+  closeImmersiveOverlay();
   try {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_TAB, AppRoute.PLAYLIST);
     if (pid) {

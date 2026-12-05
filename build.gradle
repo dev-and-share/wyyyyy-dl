@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'com.wyy'
-version = '6.0.28'
+version = '6.0.29'
 sourceCompatibility = '21'
 targetCompatibility = '21'
 

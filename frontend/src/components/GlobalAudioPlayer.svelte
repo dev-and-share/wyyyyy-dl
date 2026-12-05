@@ -342,6 +342,7 @@
 
     const onPlayTracksEvent = (e: CustomEvent) => { if (e.detail?.tracks) handleSetQueue(e.detail.tracks, e.detail.optionsOrIdx || 0, e.detail.playlistId); };
     const onToggleLyricModal = () => { if (playerStore.activeTrack) showLyric = !showLyric; };
+    const onCloseLyricModal = () => { showLyric = false; };
     const onTogglePlayEvent = () => handleTogglePlay();
 
     const spaceShortcut = createSpacebarShortcutHandler({
@@ -356,7 +357,8 @@
       ['keydown', spaceShortcut.handler as EventListener], ['beforeunload', onBeforeUnload as EventListener], ['focus', tryForegroundResume as EventListener],
       ['svelte:playFolder', onPlayFolder as EventListener], ['wyy:play-tracks', onPlayTracksEvent as EventListener],
       ['wyy:sleep-timer-trigger', handleSleepTimerTrigger as EventListener], ['wyy:toggle-lyric-modal', onToggleLyricModal as EventListener],
-      ['wyy:toggle-play', onTogglePlayEvent as EventListener], ['visibilitychange', handleVisibilityChange as EventListener, document]
+      ['wyy:close-lyric-modal', onCloseLyricModal as EventListener], ['wyy:toggle-play', onTogglePlayEvent as EventListener],
+      ['visibilitychange', handleVisibilityChange as EventListener, document]
     ];
     listeners.forEach(([ev, fn, target]) => (target || window).addEventListener(ev, fn));
     const detachTelemetry = playbackTelemetry.attachAudioElement({ getAudioEl: () => audioEl, getDesired: () => isPlaybackDesired, isUrlExpired: isTrackUrlExpired });

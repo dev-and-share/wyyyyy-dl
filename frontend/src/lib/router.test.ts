@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   routerState,
   jumpToPlaylist,
@@ -120,7 +120,8 @@ describe('router navigation, URL sync contracts & route enums', () => {
     cleanup();
   });
 
-  it('updates routerState when jumpToAlbum is called with id and name', async () => {
+  it('updates routerState and dispatches close-lyric-modal when jumpToAlbum is called with id and name', async () => {
+    const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
     const { jumpToAlbum } = await import('./router.svelte');
     jumpToAlbum('5566', 'Fantasy');
 
@@ -129,5 +130,7 @@ describe('router navigation, URL sync contracts & route enums', () => {
     expect(routerState.albumTrigger).toBeGreaterThan(0);
     expect(routerState.tab).toBe(AppRoute.SEARCH);
     expect(location.hash).toBe('#search');
+    expect(dispatchSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'wyy:close-lyric-modal' }));
+    dispatchSpy.mockRestore();
   });
 });
