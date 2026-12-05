@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatArtist, DEFAULT_VINYL_COVER } from '../lib/utils';
+  import { formatArtist, formatPublishTime, DEFAULT_VINYL_COVER } from '../lib/utils';
   import AccordionCard from './AccordionCard.svelte';
   import DetailHeaderCard from './DetailHeaderCard.svelte';
   import SlotBtn from './SlotBtn.svelte';
@@ -54,20 +54,6 @@
 
   let curAlbum = $derived(album?.album || album);
   let songs = $derived(curAlbum?.songs || album?.songs || []);
-
-  function formatPublishTime(t: any): string {
-    if (!t) return '-';
-    if (typeof t === 'number' || (typeof t === 'string' && /^\d+$/.test(t))) {
-      const d = new Date(Number(t));
-      if (!isNaN(d.getTime())) {
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}`;
-      }
-    }
-    return String(t);
-  }
 
   function openTrackSheet(s: any, isLocal: boolean, artistName: string, isPlayingThis: boolean) {
     openSheet({

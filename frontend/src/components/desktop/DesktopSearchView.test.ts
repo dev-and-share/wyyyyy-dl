@@ -41,6 +41,22 @@ vi.mock('../../lib/api', () => ({
         }
       }
     }),
+    album: vi.fn().mockResolvedValue({
+      code: '000000',
+      data: {
+        album: {
+          id: 12345,
+          name: '范特西',
+          picUrl: '/fantasy.png',
+          publishTime: 1000483200000,
+          artist: { name: '周杰伦' }
+        },
+        songs: [
+          { id: 2001, name: '爱在西元前', ar: [{ name: '周杰伦' }] },
+          { id: 2002, name: '简单爱', ar: [{ name: '周杰伦' }] }
+        ]
+      }
+    }),
     downloadSingle: vi.fn().mockResolvedValue({ code: '000000', data: { status: 'SUCCESS' } }),
     downloadAlbum: vi.fn().mockResolvedValue({ code: '000000' }),
     downloadPlaylist: vi.fn().mockResolvedValue({ code: '000000' })
@@ -129,10 +145,10 @@ describe('DesktopSearchView', () => {
     expect(topSong).toBeInTheDocument();
   });
 
-  it('automatically switches to album search and executes search when jumpToAlbum is triggered', async () => {
-    const { routerState, jumpToAlbum } = await import('../../lib/router.svelte');
+  it('opens DesktopAlbumDetail and fetches album tracks when jumpToAlbum is triggered', async () => {
+    const { jumpToAlbum } = await import('../../lib/router.svelte');
 
-    const { getByTestId, getByPlaceholderText } = render(DesktopSearchView, {
+    const { findByTestId, findByText, queryByTestId } = render(DesktopSearchView, {
       props: {
         onPlaylist: vi.fn(),
         showToast: vi.fn()
@@ -141,17 +157,40 @@ describe('DesktopSearchView', () => {
 
     jumpToAlbum('12345', '范特西');
 
-    // 等待响应式 $effect 触发更新 DOM
+    const detailView = await findByTestId('desktop-album-detail');
+    expect(detailView).toBeInTheDocument();
+    expect(api.album).toHaveBeenCalledWith('12345');
+
+    const track = await findByText('爱在西元前');
+    expect(track).toBeInTheDocument();
+
+    // 点击返回搜索列表可回到搜索主界面
+    const backBtn = await findByTestId('btn-back-search');
+    await fireEvent.click(backBtn);
+    await waitFor(() => {
+      expect(queryByTestId('desktop-album-detail')).not.toBeInTheDocument();
+    });
+  });
+
+  it('falls back to album search when jumpToAlbum is triggered without albumId', async () => {
+    const { jumpToAlbum } = await import('../../lib/router.svelte');
+
+    const { getByTestId, getByPlaceholderText } = render(DesktopSearchView, {
+      props: {
+        onPlaylist: vi.fn(),
+        showToast: vi.fn()
+      }
+    });
+
+    jumpToAlbum('', '范特西');
+
     await waitFor(() => {
       const albumTypeBtn = getByTestId('search-type-10');
       expect(albumTypeBtn.className).toContain('bg-red-500');
     });
 
-    // 验证搜索框填入专辑名称
     const input = getByPlaceholderText(/搜索歌曲、歌手/i) as HTMLInputElement;
     expect(input.value).toBe('范特西');
-
-    // 验证触发了 search 请求，参数为 '范特西', '10'
     expect(api.search).toHaveBeenCalledWith('范特西', '10', expect.any(String));
   });
 });

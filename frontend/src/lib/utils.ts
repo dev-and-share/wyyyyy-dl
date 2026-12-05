@@ -223,3 +223,21 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   return false;
 }
 
+/**
+ * Format a timestamp (ms) or date string into YYYY-MM-DD.
+ */
+export function formatPublishTime(ts: unknown): string {
+  if (!ts) return '-';
+  if (typeof ts === 'number' || (typeof ts === 'string' && /^\d+$/.test(ts))) {
+    const d = new Date(Number(ts));
+    if (!isNaN(d.getTime())) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+  }
+  return String(ts);
+}
+
+

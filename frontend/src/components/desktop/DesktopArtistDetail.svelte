@@ -2,11 +2,11 @@
   import { onMount } from 'svelte';
   import { api } from '../../lib/api';
   import { formatArtist, DEFAULT_VINYL_COVER, formatCoverUrl, getApiCache, setApiCache } from '../../lib/utils';
+  import { submitSingleTrackDownload, cacheSingleTrack, batchCacheTracks } from '../../lib/trackActions';
   import SlotBtn from '../SlotBtn.svelte';
   import TrackLikeBtn from '../TrackLikeBtn.svelte';
   import TrackSourceBadge from '../TrackSourceBadge.svelte';
   import AddToPlaylistModal from '../AddToPlaylistModal.svelte';
-  import { cacheTrackToBrowser } from '../../lib/pwaCache.svelte';
   import { getTrackSourceStatus, isSameTrack } from '../../lib/trackStatus.svelte';
   import { t } from '../../lib/i18n';
   import DesktopHeaderActions from './DesktopHeaderActions.svelte';
@@ -144,54 +144,31 @@
     if (!songs.length) return;
     cachingBatch = true;
     showToast(t('artist.cachingBatchStart', { name: artistData?.name || t('artist.artistWord') }), 'info', 2000);
-    let successCount = 0;
-    for (const s of songs) {
-      try {
-        const res = await cacheTrackToBrowser({
-          id: s.id,
-          name: s.name,
-          artist: formatArtist(s.artist || s.ar || s.artists || artistData?.name || ''),
-          cover: s.picUrl || s.al?.picUrl || artistData?.picUrl || DEFAULT_VINYL_COVER,
-          album: s.album || s.al?.name || ''
-        });
-        if (res.success) successCount++;
-      } catch {}
-    }
+    const items = songs.map((s: any) => ({
+      id: s.id,
+      name: s.name,
+      artist: formatArtist(s.artist || s.ar || s.artists || artistData?.name || ''),
+      cover: s.picUrl || s.al?.picUrl || artistData?.picUrl || DEFAULT_VINYL_COVER,
+      album: s.album || s.al?.name || ''
+    }));
+    const successCount = await batchCacheTracks(items);
     cachingBatch = false;
     showToast(t('artist.cachingBatchComplete', { success: successCount, total: songs.length }), 'success');
-  }
-
-  async function handleDownloadSingle(id: string, name?: string) {
-    try {
-      const res = await api.downloadSingle(id);
-      const task = res?.data;
-      const songName = task?.name || name || t('common.unknownSong');
-      if (task?.status === 'SKIP') {
-        showToast(t('download.skippedWithName', { name: songName, reason: task.errorMsg || t('download.skipReasonPreviewOrExist') }), 'warning', 3000);
-      } else if (task?.status === 'FAILED') {
-        showToast(t('download.failedWithName', { name: songName, reason: task.errorMsg || t('download.failReasonExecuteError') }), 'error', 3000);
-      } else {
-        showToast(t('download.submitSuccessWithName', { name: songName }), 'info', 2000);
-      }
-      window.dispatchEvent(new CustomEvent('wyy:download-submitted'));
-    } catch (e: any) {
-      showToast(t('download.requestFailed', { error: e?.message || e }), 'error');
-    }
   }
 
   async function handleCacheTrack(s: any) {
     cachingTrackId = s.id;
     try {
-      const res = await cacheTrackToBrowser({
-        id: s.id,
-        name: s.name,
-        artist: formatArtist(s.artist || s.ar || s.artists || artistData?.name || ''),
-        cover: s.picUrl || s.al?.picUrl || artistData?.picUrl || DEFAULT_VINYL_COVER,
-        album: s.album || s.al?.name || ''
-      });
-      showToast(res.msg || (res.success ? t('search.cachedToBrowser') : t('common.failed')), res.success ? 'success' : 'error');
-    } catch (e: any) {
-      showToast(t('search.cacheFailedWithMsg', { message: e?.message || e }), 'error');
+      await cacheSingleTrack(
+        {
+          id: s.id,
+          name: s.name,
+          artist: formatArtist(s.artist || s.ar || s.artists || artistData?.name || ''),
+          cover: s.picUrl || s.al?.picUrl || artistData?.picUrl || DEFAULT_VINYL_COVER,
+          album: s.album || s.al?.name || ''
+        },
+        showToast
+      );
     } finally {
       cachingTrackId = null;
     }
@@ -397,7 +374,7 @@
 
                     <!-- 下载到电脑 -->
                     <SlotBtn
-                      onclick={() => handleDownloadSingle(String(s.id), s.name)}
+                      onclick={() => submitSingleTrackDownload(String(s.id), s.name, showToast)}
                       title={t('search.downloadTrackToServer')}
                     >
                       <Download size={12} />

@@ -5,10 +5,11 @@
   import type { Track } from '../../lib/types';
   import AddToPlaylistModal from '../AddToPlaylistModal.svelte';
   import DesktopArtistDetail from './DesktopArtistDetail.svelte';
+  import DesktopAlbumDetail from './DesktopAlbumDetail.svelte';
   import DesktopSearchNeteaseResults from './DesktopSearchNeteaseResults.svelte';
   import DesktopSearchMusicFreeResults from './DesktopSearchMusicFreeResults.svelte';
   import DesktopViewHeader from './DesktopViewHeader.svelte';
-  import { cacheTrackToBrowser } from '../../lib/pwaCache.svelte';
+  import { submitSingleTrackDownload, cacheSingleTrack } from '../../lib/trackActions';
   import { musicFreeStore } from '../../lib/musicfree/musicFreeStore.svelte';
   import { routerState } from '../../lib/router.svelte';
   import { t } from '../../lib/i18n';
@@ -58,6 +59,7 @@
   let addToPlaylistSong = $state<any>(null);
   let searchHistory = $state<string[]>([]);
   let activeArtistId = $state('');
+  let activeAlbumId = $state('');
   let searchInputEl = $state<HTMLInputElement | null>(null);
 
   let lastHandledAlbumTrigger = 0;
@@ -65,12 +67,14 @@
     if (routerState.albumTrigger > 0 && routerState.albumTrigger !== lastHandledAlbumTrigger) {
       lastHandledAlbumTrigger = routerState.albumTrigger;
       activeArtistId = '';
-      searchSource = 'netease';
-      sType = '10';
-      const searchWord = routerState.albumName || routerState.albumId;
-      if (searchWord) {
-        kw = searchWord;
-        executeSearch(searchWord);
+      if (routerState.albumId) {
+        activeAlbumId = routerState.albumId;
+      } else if (routerState.albumName) {
+        activeAlbumId = '';
+        searchSource = 'netease';
+        sType = '10';
+        kw = routerState.albumName;
+        executeSearch(routerState.albumName);
       }
     }
   });
@@ -80,6 +84,7 @@
     if (routerState.searchTrigger > 0 && routerState.searchTrigger !== lastHandledSearchTrigger) {
       lastHandledSearchTrigger = routerState.searchTrigger;
       activeArtistId = '';
+      activeAlbumId = '';
       if (routerState.searchSource) {
         searchSource = routerState.searchSource;
       }
@@ -216,24 +221,6 @@
     }
   }
 
-  async function handleDownloadTrack(id: string, name?: string) {
-    try {
-      const res = await api.downloadSingle(id);
-      const task = res?.data;
-      const songName = task?.name || name || t('common.unknownSong');
-      if (task?.status === 'SKIP') {
-        showToast(t('download.skippedWithName', { name: songName, reason: task.errorMsg || t('download.skipReasonPreviewOrExist') }), 'warning', 4000);
-      } else if (task?.status === 'FAILED') {
-        showToast(t('download.failedWithName', { name: songName, reason: task.errorMsg || t('download.failReasonExecuteError') }), 'error', 4000);
-      } else {
-        showToast(t('download.submitSuccessWithName', { name: songName }), 'info', 2000);
-      }
-      window.dispatchEvent(new CustomEvent('wyy:download-submitted'));
-    } catch (e: any) {
-      showToast(t('download.requestFailed', { error: e?.message || e }), 'error');
-    }
-  }
-
   async function handleDownloadPlaylist(id: string, name: string) {
     try {
       await api.downloadPlaylist(id);
@@ -257,16 +244,16 @@
   async function handleCache(item: any) {
     cachingTrackId = item.id;
     try {
-      const res = await cacheTrackToBrowser({
-        id: item.id,
-        name: item.name,
-        artist: formatArtist(item),
-        cover: item.al?.picUrl || item.picUrl || DEFAULT_VINYL_COVER,
-        album: item.al?.name || item.album
-      });
-      showToast(res.msg || (res.success ? t('search.cachedToBrowser') : t('common.failed')), res.success ? 'success' : 'error');
-    } catch (e: any) {
-      showToast(t('search.cacheFailedWithMsg', { message: e?.message || e }), 'error');
+      await cacheSingleTrack(
+        {
+          id: item.id,
+          name: item.name,
+          artist: formatArtist(item),
+          cover: item.al?.picUrl || item.picUrl || DEFAULT_VINYL_COVER,
+          album: item.al?.name || item.album
+        },
+        showToast
+      );
     } finally {
       cachingTrackId = null;
     }
@@ -285,6 +272,19 @@
       onBackToSearch={() => activeArtistId = ''}
       {onToggleLike}
       {onAlbum}
+      {onPlayQueue}
+      {onSong}
+      {onReveal}
+      {showToast}
+    />
+  {:else if activeAlbumId}
+    <DesktopAlbumDetail
+      albumId={activeAlbumId}
+      {curTrack}
+      {playing}
+      {likedSet}
+      onBackToSearch={() => activeAlbumId = ''}
+      {onToggleLike}
       {onPlayQueue}
       {onSong}
       {onReveal}
@@ -420,7 +420,7 @@
         {onPlayQueue}
         {onSong}
         {onReveal}
-        onDownloadTrack={handleDownloadTrack}
+        onDownloadTrack={(id, name) => submitSingleTrackDownload(id, name, showToast)}
         onDownloadAlbum={handleDownloadAlbum}
         onDownloadPlaylist={handleDownloadPlaylist}
         onCacheTrack={handleCache}
