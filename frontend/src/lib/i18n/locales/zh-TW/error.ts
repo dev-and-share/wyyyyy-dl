@@ -15,4 +15,5 @@ export default {
   'error.serverOnlineToast': '後端伺服器已重新連線',
   'error.serverOfflineShort': '伺服器離線',
   'error.serverOfflineNoPlayable': '後端伺服器未連線，且沒有可播放的離線快取曲目',
+  'error.playOfflineTracks': '播放離線歌曲',
 } as const;

@@ -422,7 +422,8 @@ export async function handleRestrictedAudioCheck(
  */
 export async function prepareTrackInUI(track: Track, audioEl: HTMLAudioElement | null): Promise<void> {
   if (track.filePath && track.id && !track.filePath.startsWith('/v3/stream/online')) markSongDownloaded(track.id);
-  if (track.url && track.url.startsWith('blob:')) track.url = track.id ? `/v3/stream?id=${track.id}` : '';
+  // 🌐 仅重置跨会话残留的易失 blob: URL；本会话离线缓存生成的活跃 blob 必须保留（与 resolveTrackUrl step 0 守卫对齐）
+  if (track.url && track.url.startsWith('blob:') && !isActiveOfflineBlobUrl(track.url)) track.url = track.id ? `/v3/stream?id=${track.id}` : '';
   const url = track.url || (await resolveTrackUrl(track));
   if (url && audioEl && (!audioEl.src || audioEl.src === window.location.href || audioEl.src.startsWith('blob:') || !isSameAudioSource(audioEl.src, url))) {
     audioEl.src = url;

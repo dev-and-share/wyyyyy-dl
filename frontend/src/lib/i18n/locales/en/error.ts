@@ -15,4 +15,5 @@ export default {
   'error.serverOnlineToast': 'Backend server reconnected',
   'error.serverOfflineShort': 'Server offline',
   'error.serverOfflineNoPlayable': 'Backend server unreachable and no offline cached tracks available to play',
+  'error.playOfflineTracks': 'Play offline tracks',
 } as const;

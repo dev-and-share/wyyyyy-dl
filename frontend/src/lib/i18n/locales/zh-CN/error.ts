@@ -15,4 +15,5 @@ export default {
   'error.serverOnlineToast': '后端服务器已重新连接',
   'error.serverOfflineShort': '服务器离线',
   'error.serverOfflineNoPlayable': '后端服务器未连接，且没有可播放的离线缓存曲目',
+  'error.playOfflineTracks': '播放离线歌曲',
 } as const;

@@ -15,4 +15,5 @@ export default {
   'error.serverOnlineToast': 'バックエンドサーバーが再接続されました',
   'error.serverOfflineShort': 'サーバーオフライン',
   'error.serverOfflineNoPlayable': 'バックエンドサーバーに接続できず、再生可能なオフラインキャッシュ曲もありません',
+  'error.playOfflineTracks': 'オフライン曲を再生',
 } as const;

@@ -279,8 +279,8 @@
       onOpenSettings={openSettings}
     />
 
-    <!-- 🚨 后端服务器失联全局横幅（含手动重连按钮），恢复后自动消失 -->
-    <ServerOfflineBanner />
+    <!-- 🚨 后端服务器失联全局横幅（含手动重连与快捷播放离线曲目入口），恢复后自动消失 -->
+    <ServerOfflineBanner onPlayQueue={(tracks, opts) => setQueue(tracks, opts)} />
 
     <!-- 内容居中容器 (限制最大宽度 max-w-[1400px] 居中) -->
     <div class="w-full max-w-[1400px] mx-auto px-0 md:px-4 pt-0 {layoutState.wco.visible ? 'md:pt-1' : 'md:pt-3'} pb-8 lg:pb-0 relative flex flex-col min-w-0">

@@ -15,4 +15,5 @@ export default {
   'error.serverOnlineToast': '백엔드 서버가 다시 연결되었습니다',
   'error.serverOfflineShort': '서버 오프라인',
   'error.serverOfflineNoPlayable': '백엔드 서버에 연결할 수 없고, 재생 가능한 오프라인 캐시 곡도 없습니다',
+  'error.playOfflineTracks': '오프라인 곡 재생',
 } as const;
