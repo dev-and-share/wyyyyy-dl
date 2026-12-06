@@ -5,7 +5,7 @@
   import {
     resolveTrackUrl, preloadSurroundingTracks, isSameAudioSource, applySeekToAudio, parseFolderTracks,
     computeNextTrackOnSkip, handleRestrictedAudioCheck, prepareTrackInUI, fetchMissingLyric,
-    triggerAutoDownloadOnPlay, isTrackUrlExpired, interruptionController
+    triggerAutoDownloadOnPlay, isTrackUrlExpired, shouldClearStaleTrackUrl, interruptionController
   } from '../lib/playerHelper';
   import { setupMediaSession, updateMediaSessionMetadata, updateMediaSessionPlaybackState, updateMediaSessionPosition, clearMediaSessionPosition, getLastPositionSyncedKey, getCurrentTrackKey } from '../lib/mediaSession';
   import { parseLrc, getActiveLyric } from '../lib/lyricParser';
@@ -157,7 +157,7 @@
         if (!advanceToNextTrack(track, reason, isTrial)) return;
         resetTime = true; continue;
       }
-      if (track.url && !track.isLocal && isTrackUrlExpired(track) && !getPreloadedTrackBlobUrl(track)) track.url = '';
+      if (shouldClearStaleTrackUrl(track, Boolean(getPreloadedTrackBlobUrl(track)))) track.url = '';
       if (track.url) { playerStore.playing = true; bindAndStartAudio(track, track.url, currentSession, resetTime); return; }
 
       // 🌟 新曲目没有现成 URL，必须异步解析

@@ -8,4 +8,11 @@ export default {
   'error.networkWithMsg': '网络异常: {message}',
   'error.downloadFailed': '下载失败，请检查存储或网络',
   'error.operationFailed': '操作失败: {message}',
+  'error.serverOffline': '无法连接后端服务器，请确认 WYY 服务已启动',
+  'error.deviceOffline': '当前设备网络已断开，联网功能暂不可用',
+  'error.deviceOfflineToast': '设备网络已断开，联网功能暂不可用',
+  'error.serverOfflineToast': '后端服务器连接断开，在线功能暂不可用',
+  'error.serverOnlineToast': '后端服务器已重新连接',
+  'error.serverOfflineShort': '服务器离线',
+  'error.serverOfflineNoPlayable': '后端服务器未连接，且没有可播放的离线缓存曲目',
 } as const;

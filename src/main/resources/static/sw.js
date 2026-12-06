@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wyy-v6.0.29';
+const CACHE_NAME = 'wyy-v6.0.30';
 const AUDIO_CACHE_NAME = 'netease-music-audio-v1';
 const IMAGE_CACHE_NAME = 'netease-music-image-v1';
 const MAX_IMAGE_CACHE_ITEMS = 2000;

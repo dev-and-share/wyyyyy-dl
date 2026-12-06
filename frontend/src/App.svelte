@@ -9,6 +9,8 @@
   import { likeState, initLikeList, toggleLike } from './lib/likeStore.svelte';
   import { taskState, startTaskPolling, initDownloadedSet, getActiveDownloadingCount } from './lib/taskStore.svelte';
   import { fetchGeoProxyConfig } from './lib/geoProxyStore.svelte';
+  import { initServerStatusWatcher } from './lib/serverStatus.svelte';
+  import { loadMyPlaylists } from './lib/playlist.svelte';
   import { sheetState, globalUiState, openSettings, closeSettings, toggleTheme, setThemeMode } from './lib/ui.svelte';
   import { executeReveal, type RevealResult } from './lib/revealHelper';
   import { playPlaylistTracks } from './lib/playerHelper';
@@ -18,6 +20,7 @@
   import { t } from './lib/i18n';
 
   import TopBar from './components/TopBar.svelte';
+  import ServerOfflineBanner from './components/ServerOfflineBanner.svelte';
   import DesktopSidebar from './components/desktop/DesktopSidebar.svelte';
   import DesktopTitlebarIsland from './components/desktop/DesktopTitlebarIsland.svelte';
   import DesktopPlaylistView from './components/desktop/DesktopPlaylistView.svelte';
@@ -115,11 +118,23 @@
     applyTheme(globalUiState.themeMode);
     const stopRouter = initRouter();
     const stopLayout = initLayoutWatcher();
+    // 🌐 启动后端服务器存活探测（离线横幅 / 断线自动重连 / 播放器跳歌止损的数据源）
+    initServerStatusWatcher();
     startTaskPolling();
     initDownloadedSet();
     initLikeList();
     fetchGeoProxyConfig();
     authStore.fetchProfile();
+
+    // 🌐 后端从离线恢复的瞬间：自动重载全局数据，无需用户手动刷新页面
+    const onServerOnline = () => {
+      initDownloadedSet();
+      initLikeList();
+      fetchGeoProxyConfig();
+      authStore.fetchProfile();
+      loadMyPlaylists().catch(() => {});
+    };
+    window.addEventListener('wyy:server-online', onServerOnline);
 
     api.getRepeat().then((j: any) => {
       if (j?.code === '000000') repeat = j.data === true;
@@ -165,6 +180,7 @@
       window.removeEventListener('keydown', onDiagHotkey);
       window.removeEventListener('wyy:download-submitted', onDownloadSubmit);
       window.removeEventListener('wyy:reveal', onGlobalReveal);
+      window.removeEventListener('wyy:server-online', onServerOnline);
     };
   });
 
@@ -262,6 +278,9 @@
       onRefresh={handleRefresh}
       onOpenSettings={openSettings}
     />
+
+    <!-- 🚨 后端服务器失联全局横幅（含手动重连按钮），恢复后自动消失 -->
+    <ServerOfflineBanner />
 
     <!-- 内容居中容器 (限制最大宽度 max-w-[1400px] 居中) -->
     <div class="w-full max-w-[1400px] mx-auto px-0 md:px-4 pt-0 {layoutState.wco.visible ? 'md:pt-1' : 'md:pt-3'} pb-8 lg:pb-0 relative flex flex-col min-w-0">

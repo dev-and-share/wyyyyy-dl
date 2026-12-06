@@ -1,17 +1,39 @@
 // 统一封装 Axios 兼容契约，返回 {code,msg,data} (全面基于 /v3/ RESTful 规范)
+import { noteApiSuccess, noteApiNetworkFailure } from './serverStatus.svelte';
+
 async function req(path: string, opts: RequestInit = {}) {
-  const r = await fetch(path, {
-    ...opts,
-    headers: { ...(opts.headers || {}), 'Content-Type': 'application/x-www-form-urlencoded' }
+  let r: Response;
+  try {
+    r = await fetch(path, {
+      ...opts,
+      headers: { ...(opts.headers || {}), 'Content-Type': 'application/x-www-form-urlencoded' }
+    });
+  } catch (e) {
+    // 🌐 网络层失败（服务未启动/断网/代理拒绝）：立即标记后端离线并触发断线重连轮询
+    noteApiNetworkFailure();
+    throw e;
+  }
+  // 后端所有接口均返回统一 JSON 结构；解析失败说明响应来自代理错误页或非 JSON 服务，同样视为后端失联
+  let invalidJson = false;
+  const j = await r.json().catch(() => {
+    invalidJson = true;
+    return { code: '999999', msg: 'invalid json' };
   });
-  // 后端所有接口均返回统一 JSON 结构
-  const j = await r.json().catch(() => ({ code: '999999', msg: 'invalid json' }));
+  if (invalidJson) noteApiNetworkFailure();
+  else noteApiSuccess();
   return j;
 }
 
 async function get(path: string) {
-  const r = await fetch(path);
-  return r.json();
+  try {
+    const r = await fetch(path);
+    const j = await r.json();
+    noteApiSuccess();
+    return j;
+  } catch (e) {
+    noteApiNetworkFailure();
+    throw e;
+  }
 }
 
 export function postForm(path: string, params: Record<string, string>) {
@@ -19,12 +41,25 @@ export function postForm(path: string, params: Record<string, string>) {
 }
 
 export async function postJson(path: string, body: any) {
-  const r = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+  let r: Response;
+  try {
+    r = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  } catch (e) {
+    noteApiNetworkFailure();
+    throw e;
+  }
+  let invalidJson = false;
+  const j = await r.json().catch(() => {
+    invalidJson = true;
+    return { code: '999999', msg: 'invalid json' };
   });
-  return r.json().catch(() => ({ code: '999999', msg: 'invalid json' }));
+  if (invalidJson) noteApiNetworkFailure();
+  else noteApiSuccess();
+  return j;
 }
 
 export const api = {
@@ -154,9 +189,5 @@ export const api = {
   // 🩺 播放器运行诊断上报与查询
   submitPlaybackDebugReport: (report: any) => postJson('/v3/debug/playback', report),
   listPlaybackDebugReports: (limit = 50) => get(`/v3/debug/playback?limit=${encodeURIComponent(String(limit))}`),
-  clearPlaybackDebugReports: async () => {
-    const res = await fetch('/v3/debug/playback', { method: 'DELETE' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.json();
-  }
+  clearPlaybackDebugReports: () => req('/v3/debug/playback', { method: 'DELETE' })
 };

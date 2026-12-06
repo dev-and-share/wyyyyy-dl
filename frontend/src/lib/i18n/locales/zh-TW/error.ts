@@ -8,4 +8,11 @@ export default {
   'error.networkWithMsg': '網路異常: {message}',
   'error.downloadFailed': '下載失敗，請檢查儲存空間或網路',
   'error.operationFailed': '操作失敗: {message}',
+  'error.serverOffline': '無法連線後端伺服器，請確認 WYY 服務已啟動',
+  'error.deviceOffline': '目前裝置網路已中斷，聯網功能暫不可用',
+  'error.deviceOfflineToast': '裝置網路已中斷，聯網功能暫不可用',
+  'error.serverOfflineToast': '後端伺服器連線中斷，線上功能暫不可用',
+  'error.serverOnlineToast': '後端伺服器已重新連線',
+  'error.serverOfflineShort': '伺服器離線',
+  'error.serverOfflineNoPlayable': '後端伺服器未連線，且沒有可播放的離線快取曲目',
 } as const;

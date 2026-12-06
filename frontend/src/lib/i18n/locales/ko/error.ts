@@ -8,4 +8,11 @@ export default {
   'error.networkWithMsg': '네트워크 오류: {message}',
   'error.downloadFailed': '다운로드 실패. 저장 공간 또는 네트워크를 확인하세요.',
   'error.operationFailed': '작업 실패: {message}',
+  'error.serverOffline': '백엔드 서버에 연결할 수 없습니다. WYY 서비스 실행 여부를 확인하세요.',
+  'error.deviceOffline': '현재 기기 네트워크가 끊겼습니다. 온라인 기능을 사용할 수 없습니다.',
+  'error.deviceOfflineToast': '기기 네트워크가 끊겼습니다. 온라인 기능을 사용할 수 없습니다.',
+  'error.serverOfflineToast': '백엔드 서버 연결이 끊어졌습니다. 온라인 기능을 사용할 수 없습니다.',
+  'error.serverOnlineToast': '백엔드 서버가 다시 연결되었습니다',
+  'error.serverOfflineShort': '서버 오프라인',
+  'error.serverOfflineNoPlayable': '백엔드 서버에 연결할 수 없고, 재생 가능한 오프라인 캐시 곡도 없습니다',
 } as const;

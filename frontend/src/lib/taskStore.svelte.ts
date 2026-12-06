@@ -1,4 +1,5 @@
 import { api } from './api';
+import { isServerOffline } from './serverStatus.svelte';
 
 const ACTIVE_STATUSES = new Set(['WAITING', 'DOWNLOADING', 'PENDING']);
 
@@ -30,6 +31,7 @@ export function stopTaskPolling(): void {
  * 获取最新任务进度，并自适应判断是否需要继续轮询
  */
 export async function fetchTasks(): Promise<void> {
+  if (isServerOffline()) return;
   try {
     const j = await api.tasks();
     if (j.code === '000000') {

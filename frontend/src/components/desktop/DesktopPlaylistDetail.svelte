@@ -130,6 +130,15 @@
     }
   });
 
+  // 🌐 后端服务器恢复瞬间自动重取当前歌单详情（歌单列表由 App 全局监听统一恢复）
+  $effect(() => {
+    const onServerOnline = () => {
+      if (lastSeenId) loadData(lastSeenId);
+    };
+    window.addEventListener('wyy:server-online', onServerOnline);
+    return () => window.removeEventListener('wyy:server-online', onServerOnline);
+  });
+
   async function loadData(id: string, force = false) {
     if (!id) return;
     loadError = '';

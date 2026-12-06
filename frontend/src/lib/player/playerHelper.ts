@@ -1,6 +1,5 @@
 import { api } from '../api';
 import type { Track } from '../types';
-import { cachedSongIdSet } from '../library/pwaCache.svelte';
 import { markSongDownloaded } from './trackStatus.svelte';
 import { taskState } from '../taskStore.svelte';
 import { recordPlaylistPlay } from '../playlist.svelte';
@@ -11,8 +10,15 @@ import { showToast } from '../toast.svelte';
 import { t } from '../i18n';
 import { isLocalStreamUrl } from '../utils';
 import { playlistService } from '../playlistService';
+import { serverStatus } from '../serverStatus.svelte';
 import { resolveFallbackFromBuiltins } from '../musicfree/plugins';
 import { jumpToMusicFreeSearch } from '../router.svelte';
+import {
+  computeOfflineSkipDecision,
+  isActiveOfflineBlobUrl,
+  resolveFromBrowserCache,
+  shouldClearStaleTrackUrl
+} from './offlineAudioCache';
 import {
   ONLINE_URL_TTL_MS,
   formatFallbackStreamUrl,
@@ -21,6 +27,8 @@ import {
   isTrackUrlExpired as coreIsTrackUrlExpired,
   InterruptionRecoveryController
 } from 'pwa-audio-player';
+
+export { shouldClearStaleTrackUrl };
 
 export function markTrackUrlResolved(track: Track | null | undefined, now = Date.now()): void {
   coreMarkTrackUrlResolved(track, now, isLocalStreamUrl);
@@ -34,12 +42,32 @@ export const interruptionController = new InterruptionRecoveryController({
   isLocalUrl: isLocalStreamUrl
 });
 
+/** 静默后台补齐本地/已下载曲目缺失的封面、歌词与音质信息 */
+function enrichLocalTrackMetaAsync(track: Track): void {
+  if (!track.id || (track.cover && track.cover !== '/favicon.png' && track.lyric)) return;
+  platformAdapter.resolveTrack(track.id, { name: track.name, artist: track.artist }).then((resolved) => {
+    if (resolved.cover) track.cover = resolved.cover;
+    if (resolved.lyricSource) track.lyricSource = resolved.lyricSource;
+    if (resolved.lyricSource === 'none') {
+      track.lyric = '';
+    } else if (resolved.lyric && !track.lyric) {
+      track.lyric = resolved.lyric;
+    }
+    if (resolved.br && !track.br) track.br = resolved.br;
+    if (resolved.size && !track.size) track.size = resolved.size;
+    if (resolved.level && !track.level) track.level = resolved.level;
+    if (resolved.url && (resolved.url.includes('path=') || resolved.url.includes('historyId='))) {
+      track.url = resolved.url;
+    }
+  }).catch(() => {});
+}
+
 /**
  * Resolve high quality URL, cover, and lyric for a track in a single optimized request
  */
 export async function resolveTrackUrl(track: Track): Promise<string> {
-  // 0. 防御：如果传入的 url 是易失的 blob: URL，一律重置避免跨天失效
-  if (track.url && track.url.startsWith('blob:')) {
+  // 0. 防御：如果传入的 url 是跨会话残留的易失 blob: URL，一律重置避免失效
+  if (track.url && track.url.startsWith('blob:') && !isActiveOfflineBlobUrl(track.url)) {
     track.url = track.id ? `/v3/stream?id=${track.id}` : '';
   }
 
@@ -48,27 +76,23 @@ export async function resolveTrackUrl(track: Track): Promise<string> {
     track.url = '';
   }
 
+  // 0.2 断网或后端服务器失联时，优先命中浏览器离线缓存秒播；无缓存则立即止损
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (isOffline || serverStatus.status === 'offline') {
+    const cachedUrl = await resolveFromBrowserCache(track);
+    if (cachedUrl) return cachedUrl;
+    if (serverStatus.status === 'offline' && (!track.url || track.url.startsWith('/v3/'))) {
+      track.unplayable = true;
+      track.unplayableReason = t('error.serverOfflineShort');
+      return '';
+    }
+  }
+
   // 1. 如果已有本地/历史流地址，保留原完整地址（含 historyId 等参数），仅在缺失封面/歌词时静默后台补齐
   if (track.url && isLocalStreamUrl(track.url)) {
     track.isLocal = true;
     if (track.id) markSongDownloaded(track.id);
-    if (track.id && (!track.cover || track.cover === '/favicon.png' || !track.lyric)) {
-      platformAdapter.resolveTrack(track.id, { name: track.name, artist: track.artist }).then((resolved) => {
-        if (resolved.cover) track.cover = resolved.cover;
-        if (resolved.lyricSource) track.lyricSource = resolved.lyricSource;
-        if (resolved.lyricSource === 'none') {
-          track.lyric = '';
-        } else if (resolved.lyric && !track.lyric) {
-          track.lyric = resolved.lyric;
-        }
-        if (resolved.br && !track.br) track.br = resolved.br;
-        if (resolved.size && !track.size) track.size = resolved.size;
-        if (resolved.level && !track.level) track.level = resolved.level;
-        if (resolved.url && (resolved.url.includes('path=') || resolved.url.includes('historyId='))) {
-          track.url = resolved.url;
-        }
-      }).catch(() => {});
-    }
+    enrichLocalTrackMetaAsync(track);
     return track.url;
   }
 
@@ -85,35 +109,11 @@ export async function resolveTrackUrl(track: Track): Promise<string> {
     if (!track.url || !isLocalStreamUrl(track.url)) {
       track.url = `/v3/stream?id=${track.id}`;
     }
-    if (track.id && (!track.cover || track.cover === '/favicon.png' || !track.lyric)) {
-      platformAdapter.resolveTrack(track.id, { name: track.name, artist: track.artist }).then((resolved) => {
-        if (resolved.cover) track.cover = resolved.cover;
-        if (resolved.lyricSource) track.lyricSource = resolved.lyricSource;
-        if (resolved.lyricSource === 'none') {
-          track.lyric = '';
-        } else if (resolved.lyric && !track.lyric) {
-          track.lyric = resolved.lyric;
-        }
-        if (resolved.br && !track.br) track.br = resolved.br;
-        if (resolved.size && !track.size) track.size = resolved.size;
-        if (resolved.level && !track.level) track.level = resolved.level;
-        if (resolved.url && (resolved.url.includes('path=') || resolved.url.includes('historyId='))) {
-          track.url = resolved.url;
-        }
-      }).catch(() => {});
-    }
+    enrichLocalTrackMetaAsync(track);
     return track.url;
   }
 
-  // 2. 断网离线状态下，若已在手机浏览器离线缓存中，直接使用标准离线流地址由 SW 拦截秒播
-  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  if (isOffline && track.id && (cachedSongIdSet.has(Number(track.id)) || cachedSongIdSet.has(String(track.id)))) {
-    track.url = `/v3/stream?id=${track.id}`;
-    track.isLocal = true;
-    return track.url;
-  }
-
-  // 3. 在线歌曲：合并为单次请求，一次性拿齐播放 URL、高清封面与歌词
+  // 2. 在线歌曲：合并为单次请求，一次性拿齐播放 URL、高清封面与歌词
   if (!track.id) return track.url || '';
   try {
     const isMf =
@@ -326,6 +326,11 @@ export function computeNextTrackOnSkip(
   playbackTelemetry.recordAutoSkip(failedTrack, reason, isTrial, nextCount);
   const MAX_CONSECUTIVE_SKIPS = 15;
   const ONLINE_FAIL_FALLBACK_THRESHOLD = 3;
+
+  // 🌐 后端服务器离线止损：不再无限顺次跳歌空转，仅允许切向浏览器离线缓存曲目
+  if (serverStatus.status === 'offline') {
+    return computeOfflineSkipDecision(failedTrack, nextCount, isTrial);
+  }
 
   const isVipReason = reason.includes('VIP') || reason.includes('付费') || reason.includes('版权');
   const toastAction = isVipReason

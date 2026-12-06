@@ -8,4 +8,11 @@ export default {
   'error.networkWithMsg': 'Network error: {message}',
   'error.downloadFailed': 'Download failed. Please check storage or connection.',
   'error.operationFailed': 'Operation failed: {message}',
+  'error.serverOffline': 'Cannot reach the backend server. Make sure the WYY service is running.',
+  'error.deviceOffline': 'This device is offline. Network features are unavailable.',
+  'error.deviceOfflineToast': 'Device is offline. Network features are unavailable.',
+  'error.serverOfflineToast': 'Backend server connection lost. Online features are unavailable.',
+  'error.serverOnlineToast': 'Backend server reconnected',
+  'error.serverOfflineShort': 'Server offline',
+  'error.serverOfflineNoPlayable': 'Backend server unreachable and no offline cached tracks available to play',
 } as const;

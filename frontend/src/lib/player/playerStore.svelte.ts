@@ -113,6 +113,26 @@ export class PlayerStore {
   }
 
   /**
+   * 🌐 后端服务器离线时，获取队列中下一首「浏览器离线缓存」曲目索引
+   * （仅认 isPhone 浏览器缓存，跳过一切依赖后端进程的曲目，避免无限跳歌空转）
+   */
+  getNextOfflineCachedTrackIndex(): number {
+    if (this.queue.length === 0) return -1;
+    let attempts = 0;
+    let nextIdx = this.qIndex;
+    while (attempts < this.queue.length) {
+      nextIdx = (nextIdx + 1) % this.queue.length;
+      attempts++;
+      const t = this.queue[nextIdx];
+      if (t && t.unplayable !== true) {
+        const status = getTrackSourceStatus(t.id, t.isLocal);
+        if (status.isPhone) return nextIdx;
+      }
+    }
+    return -1;
+  }
+
+  /**
    * 获取确定性的下一首曲目索引
    */
   getNextTrackIndex(): number {

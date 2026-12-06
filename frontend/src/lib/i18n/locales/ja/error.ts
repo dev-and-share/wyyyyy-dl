@@ -8,4 +8,11 @@ export default {
   'error.networkWithMsg': 'ネットワークエラー: {message}',
   'error.downloadFailed': 'ダウンロードに失敗しました。ストレージまたはネットワークを確認してください。',
   'error.operationFailed': '操作に失敗しました: {message}',
+  'error.serverOffline': 'バックエンドサーバーに接続できません。WYY サービスが起動しているか確認してください。',
+  'error.deviceOffline': 'デバイスがオフラインです。ネットワーク機能は当面利用できません。',
+  'error.deviceOfflineToast': 'デバイスがオフラインです。ネットワーク機能は利用できません。',
+  'error.serverOfflineToast': 'バックエンドサーバーの接続が切断されました。オンライン機能は利用できません。',
+  'error.serverOnlineToast': 'バックエンドサーバーが再接続されました',
+  'error.serverOfflineShort': 'サーバーオフライン',
+  'error.serverOfflineNoPlayable': 'バックエンドサーバーに接続できず、再生可能なオフラインキャッシュ曲もありません',
 } as const;
