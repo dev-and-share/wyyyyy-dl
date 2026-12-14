@@ -61,7 +61,8 @@ export function drawRealisticDrop(
   y: number,
   r: number,
   alpha = 1,
-  isSliding = false
+  isSliding = false,
+  isLight = false
 ): void {
   if (r <= 0.6) return;
   ctx.save();
@@ -70,26 +71,51 @@ export function drawRealisticDrop(
   const squeezeX = isSliding ? 0.92 : 0.96;
 
   // (a) 下垂接触角微阴影 (真实水珠趴在玻璃上的重力下垂微阴影)
+  // In light mode, keep the contact shadow faint and cool-tinted so the droplet stays clear rather than murky grey.
   ctx.beginPath();
   ctx.ellipse(x + r * 0.08, y + r * 0.16, r * 0.95 * squeezeX, r * 1.05 * stretchY, 0, 0, Math.PI * 2);
-  ctx.fillStyle = `rgba(0, 10, 25, ${0.45 * alpha})`;
+  ctx.fillStyle = isLight
+    ? `rgba(30, 64, 175, ${0.07 * alpha})`
+    : `rgba(0, 10, 25, ${0.45 * alpha})`;
   ctx.fill();
 
   // (b) 水滴本体透镜 (微蓝透亮质感)
   ctx.beginPath();
   ctx.ellipse(x, y, r * squeezeX, r * stretchY, 0, 0, Math.PI * 2);
-  ctx.fillStyle = `rgba(186, 230, 253, ${0.25 * alpha})`;
+  if (isLight && typeof ctx.createLinearGradient === 'function') {
+    const bodyGrad = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+    bodyGrad.addColorStop(0, `rgba(125, 211, 252, ${0.18 * alpha})`);
+    bodyGrad.addColorStop(0.5, `rgba(224, 242, 254, ${0.08 * alpha})`);
+    bodyGrad.addColorStop(1, `rgba(255, 255, 255, ${0.45 * alpha})`);
+    ctx.fillStyle = bodyGrad;
+  } else {
+    ctx.fillStyle = isLight
+      ? `rgba(186, 230, 253, ${0.18 * alpha})`
+      : `rgba(186, 230, 253, ${0.25 * alpha})`;
+  }
   ctx.fill();
 
   // (c) 边缘表面张力弯月暗圈 (Dark Meniscus Rim)
-  ctx.lineWidth = Math.max(0.6, r * 0.14);
-  ctx.strokeStyle = `rgba(12, 30, 54, ${0.65 * alpha})`;
+  ctx.lineWidth = Math.max(0.6, r * (isLight ? 0.12 : 0.14));
+  if (isLight && typeof ctx.createLinearGradient === 'function') {
+    const rimGrad = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+    rimGrad.addColorStop(0, `rgba(147, 197, 253, ${0.32 * alpha})`);
+    rimGrad.addColorStop(0.55, `rgba(56, 189, 248, ${0.30 * alpha})`);
+    rimGrad.addColorStop(1, `rgba(37, 99, 235, ${0.36 * alpha})`);
+    ctx.strokeStyle = rimGrad;
+  } else {
+    ctx.strokeStyle = isLight
+      ? `rgba(59, 130, 246, ${0.32 * alpha})`
+      : `rgba(12, 30, 54, ${0.65 * alpha})`;
+  }
   ctx.stroke();
 
   // (d) 底部透镜聚光反光弧 (Bottom Caustic Glow)
   ctx.beginPath();
   ctx.arc(x, y + r * (isSliding ? 0.38 : 0.32), r * 0.65, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.strokeStyle = `rgba(224, 242, 254, ${0.65 * alpha})`;
+  ctx.strokeStyle = isLight
+    ? `rgba(255, 255, 255, ${0.85 * alpha})`
+    : `rgba(224, 242, 254, ${0.65 * alpha})`;
   ctx.lineWidth = Math.max(0.7, r * 0.22);
   ctx.stroke();
 

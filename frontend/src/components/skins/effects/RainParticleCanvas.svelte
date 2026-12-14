@@ -12,10 +12,12 @@
 
   let {
     playing = false,
-    bottomOffset = 0
+    bottomOffset = 0,
+    theme = 'auto'
   } = $props<{
     playing: boolean;
     bottomOffset?: number;
+    theme?: 'auto' | 'dark' | 'light';
   }>();
 
   let canvasEl: HTMLCanvasElement | null = $state(null);
@@ -31,6 +33,23 @@
     let width = 0;
     let height = 0;
     let dpr = 1;
+
+    const resolveIsLight = () => {
+      if (theme === 'light') return true;
+      if (theme === 'dark') return false;
+      return typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'light';
+    };
+    let isLightTheme = resolveIsLight();
+    let themeObserver: MutationObserver | null = null;
+    if (theme === 'auto' && typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+      themeObserver = new MutationObserver(() => {
+        isLightTheme = resolveIsLight();
+      });
+      themeObserver.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme']
+      });
+    }
 
     const resize = () => {
       if (!canvas) return;
@@ -151,7 +170,9 @@
         ctx.beginPath();
         ctx.moveTo(s.x, s.y);
         ctx.lineTo(s.x - dx * s.len, s.y + dy * s.len);
-        ctx.strokeStyle = `rgba(186, 230, 253, ${s.alpha * streakAlphaMult})`;
+        ctx.strokeStyle = isLightTheme
+          ? `rgba(59, 130, 246, ${s.alpha * 1.4 * streakAlphaMult})`
+          : `rgba(186, 230, 253, ${s.alpha * streakAlphaMult})`;
         ctx.lineWidth = s.thickness;
         ctx.lineCap = 'round';
         ctx.stroke();
@@ -174,7 +195,9 @@
       for (const dew of microDews) {
         ctx.beginPath();
         ctx.arc(dew.x, dew.y, dew.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(224, 242, 254, ${dew.alpha})`;
+        ctx.fillStyle = isLightTheme
+          ? `rgba(96, 165, 250, ${dew.alpha * 0.9})`
+          : `rgba(224, 242, 254, ${dew.alpha})`;
         ctx.fill();
       }
       ctx.restore();
@@ -246,7 +269,9 @@
         // 涟漪水圈
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(186, 230, 253, ${s.alpha * 0.85})`;
+        ctx.strokeStyle = isLightTheme
+          ? `rgba(56, 189, 248, ${s.alpha * 0.55})`
+          : `rgba(186, 230, 253, ${s.alpha * 0.85})`;
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
@@ -254,7 +279,9 @@
         for (const p of s.particles) {
           ctx.beginPath();
           ctx.arc(p.x, p.y, 0.9, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+          ctx.fillStyle = isLightTheme
+            ? `rgba(96, 165, 250, ${p.alpha * 0.65})`
+            : `rgba(255, 255, 255, ${p.alpha})`;
           ctx.fill();
           p.x += p.vx;
           p.y += p.vy;
@@ -353,10 +380,17 @@
             if (tailLen > 2) {
               ctx.save();
               const grad = ctx.createLinearGradient(0, tailTopY, 0, d.y);
-              grad.addColorStop(0, 'rgba(186, 230, 253, 0)');
-              grad.addColorStop(0.35, 'rgba(186, 230, 253, 0.08)');
-              grad.addColorStop(0.75, 'rgba(210, 238, 255, 0.20)');
-              grad.addColorStop(1, 'rgba(224, 242, 254, 0.35)');
+              if (isLightTheme) {
+                grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+                grad.addColorStop(0.35, 'rgba(56, 189, 248, 0.08)');
+                grad.addColorStop(0.75, 'rgba(96, 165, 250, 0.16)');
+                grad.addColorStop(1, 'rgba(59, 130, 246, 0.25)');
+              } else {
+                grad.addColorStop(0, 'rgba(186, 230, 253, 0)');
+                grad.addColorStop(0.35, 'rgba(186, 230, 253, 0.08)');
+                grad.addColorStop(0.75, 'rgba(210, 238, 255, 0.20)');
+                grad.addColorStop(1, 'rgba(224, 242, 254, 0.35)');
+              }
 
               ctx.beginPath();
               ctx.moveTo(d.tail[0].x, d.tail[0].y);
@@ -390,7 +424,7 @@
         }
 
         // 绘制玻璃水滴本体 (滑落时带重力微拉伸)
-        drawRealisticDrop(ctx, d.x, d.y, d.radius, 1, d.isSliding && d.vy > 0.5);
+        drawRealisticDrop(ctx, d.x, d.y, d.radius, 1, d.isSliding && d.vy > 0.5, isLightTheme);
       }
 
       startLoop();
@@ -400,6 +434,8 @@
 
     return () => {
       stopLoop();
+      themeObserver?.disconnect();
+      themeObserver = null;
       gate?.destroy();
       gate = null;
       window.removeEventListener('resize', resize);

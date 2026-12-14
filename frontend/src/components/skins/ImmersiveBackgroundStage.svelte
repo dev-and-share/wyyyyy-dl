@@ -89,7 +89,7 @@
   {/if}
 
   <!-- 🌧️ 全屏玻璃雨夜物理画布：真实水滴敲击窗户与重力水痕滑落 (置于全屏大图与暗角之上，通透晶莹) -->
-  <RainParticleCanvas {playing} bottomOffset={110} />
+  <RainParticleCanvas {playing} bottomOffset={110} theme="dark" />
 {:else if skinId === 'tube'}
   {#if !hasCustomBg}
     <!-- 📻 复古胆机全景氛围大背景：整张温暖猫咪橱窗场景作为大背景铺满 (支持播放/暂停双帧神态无缝渐变，暂停时 3 种随机抬头神态) -->
