@@ -401,7 +401,7 @@
       class="w-full flex-1 min-w-0 min-h-0 h-full max-h-full flex flex-col overflow-hidden self-stretch relative"
       onclick={() => kickHideTimer()}
     >
-      <LyricPanel {track} {currentTime} {onSeekTime} skinId={skin.current} />
+      <LyricPanel {track} {currentTime} {onSeekTime} skinId={skin.current} {uiVisible} />
     </div>
   </div>
 

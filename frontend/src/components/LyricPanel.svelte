@@ -14,12 +14,14 @@
     track,
     currentTime,
     onSeekTime,
-    skinId = 'vinyl'
+    skinId = 'vinyl',
+    uiVisible = true
   } = $props<{
     track: any;
     currentTime: number;
     onSeekTime: (time: number) => void;
     skinId?: string;
+    uiVisible?: boolean;
   }>();
 
   let containerEl = $state<HTMLDivElement | null>(null);
@@ -250,7 +252,8 @@
   {#if track}
     <button
       type="button"
-      class="interactive-el absolute top-2 right-3 md:right-8 z-20 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white/75 hover:text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-all"
+      data-testid="btn-lyric-fix"
+      class="interactive-el absolute top-2 right-3 md:right-8 z-20 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/15 text-white/75 hover:text-white text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-all duration-300 {uiVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'}"
       onclick={(e) => { e.stopPropagation(); showPickerModal = true; }}
       title={t('player.lyricPickerTitle')}
     >

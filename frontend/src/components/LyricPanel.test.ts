@@ -127,4 +127,31 @@ describe('LyricPanel Component', () => {
     expect(onSeekTime).toHaveBeenCalledWith(15);
     expect(scrollToSpy).toHaveBeenCalled();
   });
+
+  it('hides the switch-lyrics button when uiVisible is false in immersive mode', async () => {
+    const { getByTestId, rerender } = render(LyricPanel, {
+      props: {
+        track: mockTrack,
+        currentTime: 0,
+        onSeekTime: vi.fn(),
+        skinId: 'vinyl',
+        uiVisible: true
+      }
+    });
+
+    const btn = getByTestId('btn-lyric-fix');
+    expect(btn.className).toContain('opacity-100');
+    expect(btn.className).not.toContain('pointer-events-none');
+
+    await rerender({
+      track: mockTrack,
+      currentTime: 0,
+      onSeekTime: vi.fn(),
+      skinId: 'vinyl',
+      uiVisible: false
+    });
+
+    expect(btn.className).toContain('opacity-0');
+    expect(btn.className).toContain('pointer-events-none');
+  });
 });
