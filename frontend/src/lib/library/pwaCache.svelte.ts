@@ -1,4 +1,5 @@
 import { api } from '../api';
+import { isForceOffline } from '../forceOffline.svelte';
 import { t } from '../i18n';
 import { formatArtist } from '../utils';
 import { AudioCacheStorage } from 'pwa-audio-player';
@@ -402,6 +403,7 @@ export function handleTrackPlayback(track: any, isStillPlaying?: () => boolean) 
     autoCacheTimer = null;
   }
 
+  if (isForceOffline()) return;
   if (!autoCacheState.enabled) return;
   if (track.freeTrial === true) return;
   if (cachedSongIdSet.has(Number(songId))) return;

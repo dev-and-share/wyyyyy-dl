@@ -16,4 +16,7 @@ export default {
   'error.serverOfflineShort': 'サーバーオフライン',
   'error.serverOfflineNoPlayable': 'バックエンドサーバーに接続できず、再生可能なオフラインキャッシュ曲もありません',
   'error.playOfflineTracks': 'オフライン曲を再生',
+  'error.forceOfflineNotCached': '強制オフライン（未キャッシュ）',
+  'error.forceOfflineBanner': '強制オフラインモード有効：端末キャッシュ曲のみ再生し、サーバー通信を停止中',
+  'error.disableForceOffline': '解除',
 } as const;

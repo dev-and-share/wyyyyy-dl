@@ -11,6 +11,7 @@ import { t } from '../i18n';
 import { isLocalStreamUrl } from '../utils';
 import { playlistService } from '../playlistService';
 import { serverStatus } from '../serverStatus.svelte';
+import { isForceOffline } from '../forceOffline.svelte';
 import { resolveFallbackFromBuiltins } from '../musicfree/plugins';
 import { jumpToMusicFreeSearch } from '../router.svelte';
 import {
@@ -20,6 +21,11 @@ import {
   shouldClearStaleTrackUrl
 } from './offlineAudioCache';
 import {
+  enrichLocalTrackMetaAsync,
+  fetchMissingLyric,
+  triggerAutoDownloadOnPlay
+} from './trackMetaSync';
+import {
   ONLINE_URL_TTL_MS,
   formatFallbackStreamUrl,
   withResolveTimeout,
@@ -28,7 +34,7 @@ import {
   InterruptionRecoveryController
 } from 'pwa-audio-player';
 
-export { shouldClearStaleTrackUrl };
+export { shouldClearStaleTrackUrl, fetchMissingLyric, triggerAutoDownloadOnPlay };
 
 export function markTrackUrlResolved(track: Track | null | undefined, now = Date.now()): void {
   coreMarkTrackUrlResolved(track, now, isLocalStreamUrl);
@@ -42,30 +48,14 @@ export const interruptionController = new InterruptionRecoveryController({
   isLocalUrl: isLocalStreamUrl
 });
 
-/** 静默后台补齐本地/已下载曲目缺失的封面、歌词与音质信息 */
-function enrichLocalTrackMetaAsync(track: Track): void {
-  if (!track.id || (track.cover && track.cover !== '/favicon.png' && track.lyric)) return;
-  platformAdapter.resolveTrack(track.id, { name: track.name, artist: track.artist }).then((resolved) => {
-    if (resolved.cover) track.cover = resolved.cover;
-    if (resolved.lyricSource) track.lyricSource = resolved.lyricSource;
-    if (resolved.lyricSource === 'none') {
-      track.lyric = '';
-    } else if (resolved.lyric && !track.lyric) {
-      track.lyric = resolved.lyric;
-    }
-    if (resolved.br && !track.br) track.br = resolved.br;
-    if (resolved.size && !track.size) track.size = resolved.size;
-    if (resolved.level && !track.level) track.level = resolved.level;
-    if (resolved.url && (resolved.url.includes('path=') || resolved.url.includes('historyId='))) {
-      track.url = resolved.url;
-    }
-  }).catch(() => {});
+export interface ResolveTrackUrlOptions {
+  preferredLevel?: string;
 }
 
 /**
  * Resolve high quality URL, cover, and lyric for a track in a single optimized request
  */
-export async function resolveTrackUrl(track: Track): Promise<string> {
+export async function resolveTrackUrl(track: Track, options?: ResolveTrackUrlOptions): Promise<string> {
   // 0. 防御：如果传入的 url 是跨会话残留的易失 blob: URL，一律重置避免失效
   if (track.url && track.url.startsWith('blob:') && !isActiveOfflineBlobUrl(track.url)) {
     track.url = track.id ? `/v3/stream?id=${track.id}` : '';
@@ -76,7 +66,16 @@ export async function resolveTrackUrl(track: Track): Promise<string> {
     track.url = '';
   }
 
-  // 0.2 断网或后端服务器失联时，优先命中浏览器离线缓存秒播；无缓存则立即止损
+  // 0.2 强制离线模式：无论服务器是否存活，严格只从手机 CacheStorage 读取离线音频
+  if (isForceOffline()) {
+    const cachedUrl = await resolveFromBrowserCache(track);
+    if (cachedUrl) return cachedUrl;
+    track.unplayable = true;
+    track.unplayableReason = t('error.forceOfflineNotCached');
+    return '';
+  }
+
+  // 0.3 断网或后端服务器失联时，优先命中浏览器离线缓存秒播；无缓存则立即止损
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   if (isOffline || serverStatus.status === 'offline') {
     const cachedUrl = await resolveFromBrowserCache(track);
@@ -123,8 +122,11 @@ export async function resolveTrackUrl(track: Track): Promise<string> {
       Boolean((track as any)._pluginHash) ||
       Boolean(track.raw?._pluginId);
     const activeAdapter = isMf ? musicFreeAdapter : platformAdapter;
+    const resolveOpts = options?.preferredLevel
+      ? { name: track.name, artist: track.artist, raw: track.raw, level: options.preferredLevel }
+      : { name: track.name, artist: track.artist, raw: track.raw };
     const resolved = await withResolveTimeout(
-      activeAdapter.resolveTrack(track.id, { name: track.name, artist: track.artist, raw: track.raw }),
+      activeAdapter.resolveTrack(track.id, resolveOpts),
       10000
     );
     if (resolved.name && (!track.name || track.name === t('common.unknownTrack'))) {
@@ -327,8 +329,8 @@ export function computeNextTrackOnSkip(
   const MAX_CONSECUTIVE_SKIPS = 15;
   const ONLINE_FAIL_FALLBACK_THRESHOLD = 3;
 
-  // 🌐 后端服务器离线止损：不再无限顺次跳歌空转，仅允许切向浏览器离线缓存曲目
-  if (serverStatus.status === 'offline') {
+  // 🌐 强制离线或后端服务器离线止损：不再无限顺次跳歌空转，仅允许切向浏览器离线缓存曲目
+  if (isForceOffline() || serverStatus.status === 'offline') {
     return computeOfflineSkipDecision(failedTrack, nextCount, isTrial);
   }
 
@@ -428,67 +430,6 @@ export async function prepareTrackInUI(track: Track, audioEl: HTMLAudioElement |
   if (url && audioEl && (!audioEl.src || audioEl.src === window.location.href || audioEl.src.startsWith('blob:') || !isSameAudioSource(audioEl.src, url))) {
     audioEl.src = url;
   }
-}
-
-/**
- * 补齐云端歌曲缺失歌词
- */
-export function fetchMissingLyric(tr: Track | null): void {
-  const numId = Number(tr?.id);
-  if (tr?.id && (!tr.lyric || !tr.br) && !isNaN(numId) && numId > 0 && !String(tr.id).startsWith('mf_')) {
-    api.songV1(String(tr.id), 'lossless').then((j: any) => {
-      if (j?.data && playerStore.activeTrack?.id === tr.id) {
-        if (j.data.lyricSource) {
-          tr.lyricSource = j.data.lyricSource;
-          playerStore.activeTrack.lyricSource = j.data.lyricSource;
-        }
-        if (j.data.lyricSource === 'none') {
-          tr.lyric = '';
-          playerStore.activeTrack.lyric = '';
-        } else if (j.data.lyric) {
-          tr.lyric = j.data.lyric;
-          playerStore.activeTrack.lyric = j.data.lyric;
-        }
-        if (j.data.br && !tr.br) {
-          tr.br = j.data.br;
-          playerStore.activeTrack.br = j.data.br;
-        }
-        if (j.data.size && !tr.size) {
-          tr.size = j.data.size;
-          playerStore.activeTrack.size = j.data.size;
-        }
-        if (j.data.level && !tr.level) {
-          tr.level = j.data.level;
-          playerStore.activeTrack.level = j.data.level;
-        }
-      }
-    }).catch(() => {});
-  }
-}
-
-/**
- * Syncs downloaded status or submits auto-download when playing a track without spamming toast if skipped.
- */
-export function triggerAutoDownloadOnPlay(targetTrack: Track | null | undefined): void {
-  if (!targetTrack?.id) return;
-  if (targetTrack.isLocal) {
-    markSongDownloaded(targetTrack.id);
-    return;
-  }
-  if (targetTrack.freeTrial) return;
-  api.downloadSingle(String(targetTrack.id)).then((res: any) => {
-    const task = res?.data;
-    if (task?.status === 'SKIP') {
-      if (task.errorMsg?.includes('已存在') || task.errorMsg?.includes('磁盘中')) {
-        markSongDownloaded(targetTrack.id);
-        targetTrack.isLocal = true;
-      }
-      return;
-    }
-    if (task?.status === 'FAILED') return;
-    showToast(t('player.addedAutoDownload', { name: targetTrack.name || t('common.song') }), 'info', 2000);
-    window.dispatchEvent(new CustomEvent('wyy:download-submitted'));
-  }).catch(() => {});
 }
 
 

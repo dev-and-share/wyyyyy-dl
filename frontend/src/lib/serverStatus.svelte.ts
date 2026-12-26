@@ -11,6 +11,8 @@
  * 注意：本模块刻意不依赖 api.ts（避免循环引用），健康探测使用原生 fetch。
  */
 
+import { isForceOffline } from './forceOffline.svelte';
+
 export type ServerConnectionStatus = 'unknown' | 'online' | 'offline';
 export type ServerOfflineReason = 'device-offline' | 'server-unreachable';
 
@@ -101,6 +103,9 @@ async function doProbe(): Promise<void> {
  * 🔄 主动探测后端存活状态（幂等并发去重），返回探测后的最新状态
  */
 export async function probeServer(): Promise<ServerConnectionStatus> {
+  if (isForceOffline()) {
+    return serverStatus.status;
+  }
   if (!probeInFlight) {
     probeInFlight = doProbe().finally(() => {
       probeInFlight = null;
@@ -134,6 +139,7 @@ export function noteApiNetworkFailure(): void {
 function startRecoveryPolling(): void {
   if (recoveryTimer !== null || typeof window === 'undefined') return;
   recoveryTimer = setInterval(() => {
+    if (isForceOffline()) return;
     probeServer().catch(() => {});
   }, RECOVERY_POLL_INTERVAL_MS);
 }

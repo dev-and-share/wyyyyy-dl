@@ -250,5 +250,26 @@ export default {
   'settings.desktopAnimPolicyOccluded': 'Pause When Fully Covered',
   'settings.desktopAnimPolicyBlurHint': 'Pauses immediately when switching to another app to save GPU (mobile is unaffected)',
   'settings.desktopAnimPolicyOccludedHint': 'Keeps animating while any part of the window stays visible; pauses when fully covered, minimized, or hidden',
-  'settings.desktopAnimPolicyToast': 'Background animation policy: {mode}'
+  'settings.desktopAnimPolicyToast': 'Background animation policy: {mode}',
+
+  // 📴 Force Offline Mode
+  'settings.forceOfflineTitle': 'Force Offline Mode',
+  'settings.forceOfflineDesc': 'Play cached device tracks only without stopping the server; pauses background API requests',
+  'settings.forceOfflineAria': 'Force offline mode switch',
+  'settings.forceOfflineEnabledToast': 'Force Offline Mode enabled (cached tracks only)',
+  'settings.forceOfflineDisabledToast': 'Force Offline Mode disabled',
+
+  // 🚗 Playback Core Engine Modes
+  'settings.engineMode.title': 'Playback Core Mode',
+  'settings.engineMode.desc': 'Completely isolated engines. Lockscreen & car lyrics stay active in every mode and the mode is logged in diagnostics.',
+  'settings.engineMode.recommended': 'Recommended',
+  'settings.engineMode.switchedToast': 'Playback core switched: {mode}',
+  'settings.engineMode.nativeCache.name': 'Mode 1: Native Cache · Smart Anti-Speaker',
+  'settings.engineMode.nativeCache.desc': 'Fixed F3 for cached Blob (0-net resume), 0dB silent probe blocks exit-car speaker blast, PCM clock healer, serial 320k precache',
+  'settings.engineMode.osDirect.name': 'Mode 2: OS Direct Stream · Strict Stop',
+  'settings.engineMode.osDirect.desc': 'Pure OS streaming (no memory Blob precache), F3 keep-alive, zero background auto-play (100% anti-speaker), stall healer',
+  'settings.engineMode.cleanA2dp.name': 'Mode 3: Clean A2DP · Hot Rebind',
+  'settings.engineMode.cleanA2dp.desc': 'Zero 2s silent WAV (native-like Bluetooth signaling), strict disconnect stop, hot PCM rebind when resuming after >=2.5s pause',
+  'settings.engineMode.legacyF3.name': 'Mode 4: Classic F3 Core',
+  'settings.engineMode.legacyF3.desc': 'Original F3 keep-alive, bidirectional precache, and timed interruption recovery baseline'
 } as const;

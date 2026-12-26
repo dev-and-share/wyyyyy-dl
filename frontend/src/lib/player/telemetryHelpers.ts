@@ -1,6 +1,8 @@
 import type { Track } from '../types';
 import { api } from '../api';
 import { playerStore } from './playerStore.svelte';
+import { playbackEngineConfig } from './engineConfig.svelte';
+import { forceOfflineState } from '../forceOffline.svelte';
 import {
   classifyAndSanitizeUrl,
   collectDeviceSummary,
@@ -200,7 +202,9 @@ export function buildDebugReportPayload(params: {
       isDesiredPlayback: params.isDesiredPlayback,
       storePlaying: playerStore.playing,
       storeLoading: playerStore.loading,
-      resiliencePhase: params.resiliencePhase
+      resiliencePhase: params.resiliencePhase,
+      engineMode: playbackEngineConfig.mode,
+      forceOffline: forceOfflineState.enabled
     }),
     precacheSnapshot: JSON.stringify(params.precacheSnapshot),
     statsJson: JSON.stringify(params.stats),

@@ -13,7 +13,9 @@
   import SettingsUserProfileSection from './settings/SettingsUserProfileSection.svelte';
   import SettingsCustomBgSection from './settings/SettingsCustomBgSection.svelte';
   import SettingsDiagnosticsSection from './settings/SettingsDiagnosticsSection.svelte';
+  import SettingsPlaybackEngineSection from './settings/SettingsPlaybackEngineSection.svelte';
   import SettingsAnimationPolicyControl from './settings/SettingsAnimationPolicyControl.svelte';
+  import { playbackEngineConfig } from '../lib/player/engineConfig.svelte';
   import { getF3TimeoutMinutes, setF3TimeoutMinutes } from '../lib/iosF3KeepAlive';
   import {
     hasPendingPwaUpdate,
@@ -289,8 +291,11 @@
         {/if}
       </div>
 
-      <!-- iOS 锁屏暂停保活时长 (仅 iOS 平台展示) -->
-      {#if platform.isIOS}
+      <!-- 播放核心引擎模式（隔离验证 / 车载蓝牙适配） -->
+      <SettingsPlaybackEngineSection {showToast} />
+
+      <!-- iOS 锁屏暂停保活时长 (仅 iOS 平台且非无静音流模式展示) -->
+      {#if platform.isIOS && playbackEngineConfig.mode !== 'clean-a2dp'}
         <div class="p-3.5 rounded-2xl bg-[var(--nav-tabs-bg)] border border-[var(--border-color)] flex flex-col gap-2.5">
           <div class="flex flex-col gap-0.5 min-w-0">
             <span class="font-semibold text-sm text-[var(--text-main)]">{t('settings.iosKeepAliveTitle')}</span>

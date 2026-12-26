@@ -250,5 +250,26 @@ export default {
   'settings.desktopAnimPolicyOccluded': '완전히 가려질 때만 정지',
   'settings.desktopAnimPolicyBlurHint': '다른 앱으로 전환하면 즉시 정지해 GPU를 절약합니다 (모바일은 영향 없음)',
   'settings.desktopAnimPolicyOccludedHint': '창의 일부라도 보이면 계속 재생되며, 완전히 가려지거나 최소화·탭 전환 시 멈춥니다',
-  'settings.desktopAnimPolicyToast': '백그라운드 애니메이션 정책 변경: {mode}'
+  'settings.desktopAnimPolicyToast': '백그라운드 애니메이션 정책 변경: {mode}',
+
+  // 📴 강제 오프라인 모드
+  'settings.forceOfflineTitle': '강제 오프라인 모드',
+  'settings.forceOfflineDesc': '서버를 끄지 않고 기기에 캐시된 곡만 재생하며 백그라운드 네트워크 요청을 중지합니다',
+  'settings.forceOfflineAria': '강제 오프라인 모드 스위치',
+  'settings.forceOfflineEnabledToast': '강제 오프라인 모드 켜짐 (기기 캐시만 재생)',
+  'settings.forceOfflineDisabledToast': '강제 오프라인 모드 꺼짐',
+
+  // 🚗 재생 코어 엔진 모드
+  'settings.engineMode.title': '재생 코어 모드',
+  'settings.engineMode.desc': '각 모드는 완전히 분리되며 차량/잠금화면 실시간 가사를 유지합니다. 진단 로그에도 자동 기록됩니다',
+  'settings.engineMode.recommended': '권장',
+  'settings.engineMode.switchedToast': '재생 코어 변경: {mode}',
+  'settings.engineMode.nativeCache.name': '모드 1: 네이티브 캐시 · 스마트 오재생 방지',
+  'settings.engineMode.nativeCache.desc': '캐시 Blob F3 수정(무통신 복귀), 0dB 프로브로 하차 시 스피커 오재생 차단, PCM 자가 복구 및 순차 320k 프리캐시',
+  'settings.engineMode.osDirect.name': '모드 2: OS 스트림 직통 · 연결 해제 즉시 정지',
+  'settings.engineMode.osDirect.desc': '순수 OS 스트림(메모리 Blob 프리캐시 없음), F3 유지, 백그라운드 자동 재생 없음, 중간 정지 복구',
+  'settings.engineMode.cleanA2dp.name': '모드 3: 차량용 무음 제거 · 핫 재바인딩',
+  'settings.engineMode.cleanA2dp.desc': '2초 무음 WAV 완전 제거, 연결 해제 즉시 정지, 2.5초 이상 정지 후 복귀 시 디코더 핫 재바인딩',
+  'settings.engineMode.legacyF3.name': '모드 4: 클래식 F3 코어',
+  'settings.engineMode.legacyF3.desc': '기존 F3 유지, 양방향 프리캐시 및 타이머 복구 기준선 모드'
 } as const;

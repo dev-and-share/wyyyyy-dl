@@ -3,6 +3,8 @@
   import { t } from '../lib/i18n';
   import { playerStore } from '../lib/player/playerStore.svelte';
   import { playbackTelemetry } from '../lib/player/playbackTelemetry.svelte';
+  import { playbackEngineConfig } from '../lib/player/engineConfig.svelte';
+  import { forceOfflineState } from '../lib/forceOffline.svelte';
 
   let { showToast = () => {} } = $props<{
     showToast?: (msg: string, type?: 'info' | 'success' | 'warning' | 'error', dur?: number) => void;
@@ -168,6 +170,9 @@
           {/if}
           <div class="text-sky-300">
             phase={playbackTelemetry.resiliencePhase} | desired={String(playbackTelemetry.isDesiredPlayback)} | storePlaying={String(playerStore.playing)} | loading={String(playerStore.loading)} | mode={playerStore.playMode}
+          </div>
+          <div class="text-emerald-300">
+            engine={playbackEngineConfig.mode} | forceOffline={String(forceOfflineState.enabled)}
           </div>
         </div>
 

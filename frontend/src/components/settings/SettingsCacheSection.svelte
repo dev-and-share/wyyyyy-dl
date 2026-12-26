@@ -3,7 +3,8 @@
   import { platform } from '../../lib/platform';
   import { formatBytes } from '../../lib/utils';
   import { autoCacheState, setAutoCacheEnabled } from '../../lib/pwaCache.svelte';
-  import { Smartphone, RefreshCw, Zap, ExternalLink } from '@lucide/svelte';
+  import { forceOfflineState, setForceOffline } from '../../lib/forceOffline.svelte';
+  import { Smartphone, RefreshCw, Zap, ExternalLink, WifiOff } from '@lucide/svelte';
   import { t } from '../../lib/i18n';
   import {
     scanBrowserCache,
@@ -143,6 +144,34 @@
 
   {#if platform.supportsCache}
     <div class="p-3.5 rounded-2xl bg-[var(--nav-tabs-bg)] border border-[var(--border-color)] flex flex-col gap-3">
+      <!-- 强制离线模式开关 -->
+      <div class="flex items-center justify-between gap-3 pb-2.5 border-b border-[var(--border-color)]">
+        <div class="flex flex-col gap-0.5 min-w-0">
+          <span class="font-semibold text-sm text-[var(--text-main)] inline-flex items-center gap-1.5">
+            <WifiOff size={13} class={forceOfflineState.enabled ? 'text-amber-500' : 'text-[var(--text-muted)]'} />
+            <span>{t('settings.forceOfflineTitle')}</span>
+          </span>
+          <span class="text-xs text-[var(--text-secondary)]">{t('settings.forceOfflineDesc')}</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          data-testid="switch-force-offline"
+          aria-checked={forceOfflineState.enabled}
+          aria-label={t('settings.forceOfflineAria')}
+          class="relative shrink-0 w-12 h-6.5 rounded-full transition-colors duration-200 cursor-pointer border-none p-0.5 {forceOfflineState.enabled ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-700'}"
+          onclick={() => {
+            const next = !forceOfflineState.enabled;
+            setForceOffline(next);
+            showToast(next ? t('settings.forceOfflineEnabledToast') : t('settings.forceOfflineDisabledToast'), 'info', 2500);
+          }}
+        >
+          <span
+            class="block w-5.5 h-5.5 rounded-full bg-white shadow-md transform transition-transform duration-200 {forceOfflineState.enabled ? 'translate-x-5.5' : 'translate-x-0'}"
+          ></span>
+        </button>
+      </div>
+
       <div class="flex items-center justify-between">
         <div class="flex flex-col gap-0.5">
           <span class="font-semibold text-sm text-[var(--text-main)]">{t('settings.autoOfflineCachePwa')}</span>

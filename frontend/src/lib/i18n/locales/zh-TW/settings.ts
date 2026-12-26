@@ -250,5 +250,26 @@ export default {
   'settings.desktopAnimPolicyOccluded': '僅完全遮擋時暫停',
   'settings.desktopAnimPolicyBlurHint': '切換至其他軟體即停格省 GPU，適合專注於其他視窗時降耗（行動端不受影響）',
   'settings.desktopAnimPolicyOccludedHint': '視窗只要還露出一部分就繼續動畫；完全被遮擋、最小化或切換分頁後自動暫停',
-  'settings.desktopAnimPolicyToast': '背景動畫策略已切換為：{mode}'
+  'settings.desktopAnimPolicyToast': '背景動畫策略已切換為：{mode}',
+
+  // 📴 強制離線模式
+  'settings.forceOfflineTitle': '強制離線模式',
+  'settings.forceOfflineDesc': '無需停止伺服器，僅播放手機本機已快取歌曲並暫停背景聯網請求',
+  'settings.forceOfflineAria': '強制離線模式開關',
+  'settings.forceOfflineEnabledToast': '已開啟強制離線模式（僅播手機本機快取）',
+  'settings.forceOfflineDisabledToast': '已關閉強制離線模式，恢復聯網播放',
+
+  // 🚗 播放核心引擎模式
+  'settings.engineMode.title': '播放核心模式',
+  'settings.engineMode.desc': '各模式邏輯完全隔離，保留車載/鎖屏即時歌詞，切換即時生效並記錄進診斷日誌',
+  'settings.engineMode.recommended': '推薦',
+  'settings.engineMode.switchedToast': '已切換播放核心：{mode}',
+  'settings.engineMode.nativeCache.name': '模式 1：原生快取閉環 · 智慧防外放',
+  'settings.engineMode.nativeCache.desc': '修復快取 Blob 下 F3 失效問題（0 網路秒喚醒）、0dB 無聲探針區分下車斷藍牙防外放、真走針死槽自癒與序列 320k 預載',
+  'settings.engineMode.osDirect.name': '模式 2：系統串流直通 · 嚴格斷線即停',
+  'settings.engineMode.osDirect.desc': '純系統串流（零記憶體整曲 Blob 駐留）、保留 F3 保活、停用一切背景自動恢復（100% 防下車外放）並保留中途卡死自癒',
+  'settings.engineMode.cleanA2dp.name': '模式 3：車載無靜音串流 · 熱重建',
+  'settings.engineMode.cleanA2dp.desc': '全程停用 2s 靜音 WAV（貼近原生藍牙訊號）、嚴格斷線即停，暫停超過 2.5s 後恢復時熱重建解碼管線防無聲',
+  'settings.engineMode.legacyF3.name': '模式 4：經典原版核心',
+  'settings.engineMode.legacyF3.desc': '完整保留原版 F3 保活、雙向預快取與定時中斷恢復邏輯，作為基線對照'
 } as const;

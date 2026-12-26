@@ -2,6 +2,7 @@ import { render, fireEvent, waitFor } from '@testing-library/svelte';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ServerOfflineBanner from './ServerOfflineBanner.svelte';
 import { serverStatus } from '../lib/serverStatus.svelte';
+import { setForceOffline } from '../lib/forceOffline.svelte';
 import { cachedSongIdSet } from '../lib/library/pwaCache.svelte';
 import * as cacheHelper from '../lib/library/browserCacheHelper';
 
@@ -15,6 +16,7 @@ describe('ServerOfflineBanner', () => {
 
   afterEach(() => {
     serverStatus.status = 'unknown';
+    setForceOffline(false);
     cachedSongIdSet.clear();
     vi.restoreAllMocks();
   });
@@ -71,5 +73,18 @@ describe('ServerOfflineBanner', () => {
     expect(tracks[0].id).toBe('101');
     expect(tracks[0].isLocal).toBe(true);
     expect(opts).toEqual({ startIndex: 0, forceReplace: true });
+  });
+
+  it('renders force offline banner even when server is online and disables it on click', async () => {
+    serverStatus.status = 'online';
+    setForceOffline(true);
+
+    const { getByTestId, queryByTestId } = render(ServerOfflineBanner, {
+      props: { onPlayQueue: vi.fn() }
+    });
+    expect(getByTestId('force-offline-banner')).toBeTruthy();
+
+    await fireEvent.click(getByTestId('btn-disable-force-offline'));
+    expect(queryByTestId('force-offline-banner')).toBeNull();
   });
 });

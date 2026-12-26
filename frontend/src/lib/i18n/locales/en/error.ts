@@ -16,4 +16,7 @@ export default {
   'error.serverOfflineShort': 'Server offline',
   'error.serverOfflineNoPlayable': 'Backend server unreachable and no offline cached tracks available to play',
   'error.playOfflineTracks': 'Play offline tracks',
+  'error.forceOfflineNotCached': 'Force offline (not cached)',
+  'error.forceOfflineBanner': 'Force Offline Mode is ON: playing cached device tracks only, server requests paused',
+  'error.disableForceOffline': 'Turn off',
 } as const;

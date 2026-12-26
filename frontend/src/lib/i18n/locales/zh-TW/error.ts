@@ -16,4 +16,7 @@ export default {
   'error.serverOfflineShort': '伺服器離線',
   'error.serverOfflineNoPlayable': '後端伺服器未連線，且沒有可播放的離線快取曲目',
   'error.playOfflineTracks': '播放離線歌曲',
+  'error.forceOfflineNotCached': '強制離線模式（未快取）',
+  'error.forceOfflineBanner': '已開啟強制離線模式：僅播放手機本機已快取歌曲，不請求伺服器',
+  'error.disableForceOffline': '關閉強制離線',
 } as const;

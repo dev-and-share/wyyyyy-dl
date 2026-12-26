@@ -250,5 +250,26 @@ export default {
   'settings.desktopAnimPolicyOccluded': '仅完全遮挡时暂停',
   'settings.desktopAnimPolicyBlurHint': '切到其他软件即停帧省 GPU，适合专注于其他窗口时降耗（移动端不受影响）',
   'settings.desktopAnimPolicyOccludedHint': '窗口只要还露出一部分就继续动画；完全被遮挡、最小化或切换标签页后自动暂停',
-  'settings.desktopAnimPolicyToast': '后台动画策略已切换为：{mode}'
+  'settings.desktopAnimPolicyToast': '后台动画策略已切换为：{mode}',
+
+  // 📴 强制离线模式
+  'settings.forceOfflineTitle': '强制离线模式',
+  'settings.forceOfflineDesc': '无需停止服务器，仅播放手机本地已缓存歌曲并暂停后台联网请求',
+  'settings.forceOfflineAria': '强制离线模式开关',
+  'settings.forceOfflineEnabledToast': '已开启强制离线模式（仅播手机本地缓存）',
+  'settings.forceOfflineDisabledToast': '已关闭强制离线模式，恢复联网播放',
+
+  // 🚗 播放核心引擎模式（隔离验证 / 车载蓝牙适配）
+  'settings.engineMode.title': '播放核心模式',
+  'settings.engineMode.desc': '各模式逻辑完全隔离，保留车载/锁屏实时歌词，切换即时生效并记录进诊断日志',
+  'settings.engineMode.recommended': '推荐',
+  'settings.engineMode.switchedToast': '已切换播放核心：{mode}',
+  'settings.engineMode.nativeCache.name': '模式 1：原生缓存闭环 · 智能防外放',
+  'settings.engineMode.nativeCache.desc': '修复缓存 Blob 下 F3 失效问题（0 网络秒唤醒）、0dB 无声探针区分下车断蓝牙防外放、真走针死槽自愈与串行 320k 预载',
+  'settings.engineMode.osDirect.name': '模式 2：系统流直通 · 严格断连即停',
+  'settings.engineMode.osDirect.desc': '纯系统流（零内存整曲 Blob 驻留）、保留 F3 保活、禁用一切后台自动恢复（100% 防下车外放）并保留中途卡死自愈',
+  'settings.engineMode.cleanA2dp.name': '模式 3：车载无静音流 · 热重建',
+  'settings.engineMode.cleanA2dp.desc': '全程禁用 2s 静音 WAV（贴近原生蓝牙信号）、严格断连即停，暂停超过 2.5s 后恢复时热重建解码管线防无声',
+  'settings.engineMode.legacyF3.name': '模式 4：经典原版核心',
+  'settings.engineMode.legacyF3.desc': '完整保留原版 F3 保活、双向预缓存与定时中断恢复逻辑，作为基线对照'
 } as const;

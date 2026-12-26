@@ -1,6 +1,7 @@
 import type { Track } from '../types';
 import { cachedSongIdSet, PWA_CACHE_NAME } from '../library/pwaCache.svelte';
 import { serverStatus } from '../serverStatus.svelte';
+import { isForceOffline } from '../forceOffline.svelte';
 import { playerStore } from './playerStore.svelte';
 import { showToast } from '../toast.svelte';
 import { t } from '../i18n';
@@ -23,6 +24,7 @@ export function isActiveOfflineBlobUrl(url: string | null | undefined): boolean 
 export function shouldClearStaleTrackUrl(track: Track | null | undefined, hasPreloadedBlob = false): boolean {
   if (!track?.url || hasPreloadedBlob) return false;
   if (!track.isLocal && coreIsTrackUrlExpired(track, Date.now(), ONLINE_URL_TTL_MS, isLocalStreamUrl)) return true;
+  if (isForceOffline() && track.url.startsWith('/v3/')) return true;
   const isDeviceOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
   return serverStatus.status === 'offline' && isDeviceOnline && track.url.startsWith('/v3/');
 }

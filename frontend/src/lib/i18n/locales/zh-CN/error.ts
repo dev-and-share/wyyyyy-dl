@@ -16,4 +16,7 @@ export default {
   'error.serverOfflineShort': '服务器离线',
   'error.serverOfflineNoPlayable': '后端服务器未连接，且没有可播放的离线缓存曲目',
   'error.playOfflineTracks': '播放离线歌曲',
+  'error.forceOfflineNotCached': '强制离线模式（未缓存）',
+  'error.forceOfflineBanner': '已开启强制离线模式：仅播放手机本地已缓存歌曲，不请求服务器',
+  'error.disableForceOffline': '关闭强制离线',
 } as const;

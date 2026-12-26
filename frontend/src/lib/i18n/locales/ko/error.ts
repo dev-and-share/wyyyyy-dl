@@ -16,4 +16,7 @@ export default {
   'error.serverOfflineShort': '서버 오프라인',
   'error.serverOfflineNoPlayable': '백엔드 서버에 연결할 수 없고, 재생 가능한 오프라인 캐시 곡도 없습니다',
   'error.playOfflineTracks': '오프라인 곡 재생',
+  'error.forceOfflineNotCached': '강제 오프라인(미캐시)',
+  'error.forceOfflineBanner': '강제 오프라인 모드 켜짐: 기기 캐시 곡만 재생하며 서버 요청을 일시 중지합니다',
+  'error.disableForceOffline': '끄기',
 } as const;

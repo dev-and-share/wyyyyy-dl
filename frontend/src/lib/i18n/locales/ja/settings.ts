@@ -250,5 +250,26 @@ export default {
   'settings.desktopAnimPolicyOccluded': '完全に隠れた時のみ停止',
   'settings.desktopAnimPolicyBlurHint': '別アプリに切り替えると即座に停止して GPU を節約します（モバイルは影響しません）',
   'settings.desktopAnimPolicyOccludedHint': 'ウィンドウの一部が見えていれば継続し、完全に覆われた時や最小化・タブ切替時に停止します',
-  'settings.desktopAnimPolicyToast': 'バックグラウンド動作を切り替えました: {mode}'
+  'settings.desktopAnimPolicyToast': 'バックグラウンド動作を切り替えました: {mode}',
+
+  // 📴 強制オフラインモード
+  'settings.forceOfflineTitle': '強制オフラインモード',
+  'settings.forceOfflineDesc': 'サーバーを止めずに端末キャッシュ曲のみを再生し、バックグラウンド通信を一時停止します',
+  'settings.forceOfflineAria': '強制オフラインモード切替',
+  'settings.forceOfflineEnabledToast': '強制オフラインモードを有効にしました（端末キャッシュのみ）',
+  'settings.forceOfflineDisabledToast': '強制オフラインモードを解除しました',
+
+  // 🚗 再生コアエンジンモード
+  'settings.engineMode.title': '再生コアモード',
+  'settings.engineMode.desc': '各モードは完全に分離され、車載・ロック画面のリアルタイム歌詞を維持します。診断ログにも自動記録されます',
+  'settings.engineMode.recommended': '推奨',
+  'settings.engineMode.switchedToast': '再生コアを切り替えました: {mode}',
+  'settings.engineMode.nativeCache.name': 'モード 1：ネイティブキャッシュ・誤再生防止',
+  'settings.engineMode.nativeCache.desc': 'キャッシュ Blob 対応 F3（通信ゼロ復帰）、0dB プローブで降車時スピーカー誤再生を防止、PCM 自己復旧、逐次 320k プリキャッシュ',
+  'settings.engineMode.osDirect.name': 'モード 2：OS ストリーム直結・切断即停止',
+  'settings.engineMode.osDirect.desc': '純 OS ストリーム（メモリ Blob 保持なし）、F3 維持、バックグラウンド自動再生ゼロ、途中フリーズ復旧あり',
+  'settings.engineMode.cleanA2dp.name': 'モード 3：車載無音レス・ホット再接続',
+  'settings.engineMode.cleanA2dp.desc': '2 秒無音 WAV を完全排除、切断即停止、2.5 秒以上の停止復帰時にデコーダをホット再構築',
+  'settings.engineMode.legacyF3.name': 'モード 4：クラシック F3 コア',
+  'settings.engineMode.legacyF3.desc': '従来の F3 維持・双方向プリキャッシュ・タイマー復帰ロジックをそのまま保持'
 } as const;

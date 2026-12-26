@@ -213,4 +213,39 @@ describe('TopBar & SettingsDrawer Integration', () => {
     expect(localStorage.getItem('wyy_desktop_animation_policy')).toBe('pause_when_occluded');
     expect(showToast).toHaveBeenCalled();
   });
+
+  it('renders playback engine mode switcher inside Audio Experience and force offline switch inside Mobile Offline Cache', async () => {
+    const { platform } = await import('../lib/platform');
+    const prevSupportsCache = platform.supportsCache;
+    // @ts-ignore
+    platform.supportsCache = true;
+    const showToast = vi.fn();
+    try {
+      render(SettingsDrawer, {
+        repeat: false,
+        themeMode: 'dark',
+        onToggleRepeat: vi.fn(),
+        onSelectTheme: vi.fn(),
+        onOpenPeq: vi.fn(),
+        onClose: vi.fn(),
+        showToast
+      });
+
+      const modeBtn = screen.getByTestId('btn-engine-mode-native-cache');
+      expect(modeBtn).toBeTruthy();
+      await fireEvent.click(modeBtn);
+      expect(localStorage.getItem('wyy_playback_engine_mode')).toBe('native-cache');
+      expect(showToast).toHaveBeenCalled();
+
+      const forceOfflineBtn = screen.getByTestId('switch-force-offline');
+      expect(forceOfflineBtn).toBeTruthy();
+      await fireEvent.click(forceOfflineBtn);
+      expect(localStorage.getItem('wyy_force_offline_mode')).toBe('true');
+    } finally {
+      // @ts-ignore
+      platform.supportsCache = prevSupportsCache;
+      localStorage.removeItem('wyy_playback_engine_mode');
+      localStorage.removeItem('wyy_force_offline_mode');
+    }
+  });
 });

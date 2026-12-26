@@ -1,4 +1,5 @@
 import { api } from '../api';
+import { isForceOffline } from '../forceOffline.svelte';
 import type { Track } from '../types';
 import { showToast } from '../toast.svelte';
 import { t } from '../i18n';
@@ -63,8 +64,8 @@ export async function handleTrackEndedScrobble(
   duration: number,
   playlistId?: string | number | null
 ): Promise<boolean> {
-  // 1. 校验总开关
-  if (!isScrobbleEnabled()) {
+  // 1. 校验总开关与强制离线模式
+  if (isForceOffline() || !isScrobbleEnabled()) {
     return false;
   }
 

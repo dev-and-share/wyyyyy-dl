@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wyy-v6.0.33';
+const CACHE_NAME = 'wyy-v6.0.34';
 const AUDIO_CACHE_NAME = 'netease-music-audio-v1';
 const IMAGE_CACHE_NAME = 'netease-music-image-v1';
 const MAX_IMAGE_CACHE_ITEMS = 2000;
@@ -125,6 +125,7 @@ self.addEventListener('activate', (event) => {
 });
 
 let isAudioPlaying = false;
+let isForceOffline = false;
 
 // 3. 监听客户端指令（仅在用户手动点击更新按钮时执行 skipWaiting，严禁自动接管或自动刷新）
 self.addEventListener('message', (event) => {
@@ -140,6 +141,9 @@ self.addEventListener('message', (event) => {
       self.skipWaiting();
     } else if (event.data.type === 'CLEAR_IMAGE_CACHE') {
       caches.delete(IMAGE_CACHE_NAME).catch(() => {});
+    } else if (event.data.type === 'SET_FORCE_OFFLINE') {
+      isForceOffline = Boolean(event.data.enabled);
+      syncAudioCacheIndex();
     } else if (event.data.type === 'REFRESH_AUDIO_CACHE') {
       syncAudioCacheIndex();
     } else if (event.data.type === 'GET_VERSION') {
@@ -175,10 +179,10 @@ self.addEventListener('fetch', (event) => {
     const isOnline = typeof self.navigator === 'undefined' || self.navigator.onLine !== false;
 
     // 🛡️ 大道至简（Pitfall #08 & #10）：
-    // 在线状态下，所有音频流请求（含初始 GET 与锁屏暂停恢复的 Range 206 续传请求）
+    // 在线且未开启「强制离线模式」时，所有音频流请求（含初始 GET 与锁屏暂停恢复的 Range 206 续传请求）
     // 100% 直接 return 放行，完全交由 iOS AVPlayer 原生网络栈 (mediaserverd) 直连服务端，
-    // 仅在断网离线状态 (!isOnline) 下才由 Service Worker 读取离线 Cache 响应。
-    if (isOnline) {
+    // 仅在断网离线状态 (!isOnline) 或强制离线模式下才由 Service Worker 读取离线 Cache 响应。
+    if (isOnline && !isForceOffline) {
       return;
     }
 
