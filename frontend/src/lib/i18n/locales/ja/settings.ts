@@ -264,6 +264,8 @@ export default {
   'settings.engineMode.desc': '各モードは完全に分離され、車載・ロック画面のリアルタイム歌詞を維持します。診断ログにも自動記録されます',
   'settings.engineMode.recommended': '推奨',
   'settings.engineMode.switchedToast': '再生コアを切り替えました: {mode}',
+  'settings.engineMode.nativeCacheV11.name': 'モード 1.1：ネイティブキャッシュ・分離修正版',
+  'settings.engineMode.nativeCacheV11.desc': 'F3 維持と逐次 320k プリキャッシュを保持。+120ms 無音プローブ廃止、同期ジェスチャ起動で再生位置を保持、ロック画面の偽進行と曲ズレを修正、バッファ中は誤復旧しない',
   'settings.engineMode.nativeCache.name': 'モード 1：ネイティブキャッシュ・誤再生防止',
   'settings.engineMode.nativeCache.desc': 'キャッシュ Blob 対応 F3（通信ゼロ復帰）、0dB プローブで降車時スピーカー誤再生を防止、PCM 自己復旧、逐次 320k プリキャッシュ',
   'settings.engineMode.osDirect.name': 'モード 2：OS ストリーム直結・切断即停止',

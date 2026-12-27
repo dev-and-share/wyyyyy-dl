@@ -264,6 +264,8 @@ export default {
   'settings.engineMode.desc': 'Completely isolated engines. Lockscreen & car lyrics stay active in every mode and the mode is logged in diagnostics.',
   'settings.engineMode.recommended': 'Recommended',
   'settings.engineMode.switchedToast': 'Playback core switched: {mode}',
+  'settings.engineMode.nativeCacheV11.name': 'Mode 1.1: Native Cache · Isolated Fix',
+  'settings.engineMode.nativeCacheV11.desc': 'Keeps F3 keep-alive & serial 320k precache; drops +120ms silent probe (clean stop on disconnect/call), sync gesture play preserving breakpoint, fixes lockscreen fake progress & track mismatch, buffering-safe monitor',
   'settings.engineMode.nativeCache.name': 'Mode 1: Native Cache · Smart Anti-Speaker',
   'settings.engineMode.nativeCache.desc': 'Fixed F3 for cached Blob (0-net resume), 0dB silent probe blocks exit-car speaker blast, PCM clock healer, serial 320k precache',
   'settings.engineMode.osDirect.name': 'Mode 2: OS Direct Stream · Strict Stop',

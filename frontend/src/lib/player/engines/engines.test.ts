@@ -145,8 +145,8 @@ describe('Isolated Playback Core Engines', () => {
     healer.stop();
   });
 
-  it('all 4 engines preserve syncLyricMetadata on timeupdate and seeked', () => {
-    const modes = ['native-cache', 'os-direct', 'clean-a2dp', 'legacy-f3'] as const;
+  it('all 5 engines preserve syncLyricMetadata on timeupdate and seeked', () => {
+    const modes = ['native-cache-v11', 'native-cache', 'os-direct', 'clean-a2dp', 'legacy-f3'] as const;
     for (const mode of modes) {
       const host = makeHost(audioEl);
       const engine = createPlaybackEngine(mode, host);
@@ -217,6 +217,120 @@ describe('Isolated Playback Core Engines', () => {
     engine.onAudioPause();
     await vi.advanceTimersByTimeAsync(35000);
     expect(audioEl.play).not.toHaveBeenCalled();
+    engine.destroy();
+  });
+
+  it('native-cache-v11 stops cleanly on unexpected OS pause without silent WAV probe or auto-play', async () => {
+    vi.useFakeTimers();
+    const setPositionState = vi.fn();
+    const mockMediaSession = { setActionHandler: vi.fn(), setPositionState, metadata: null, playbackState: 'playing' };
+    Object.defineProperty(navigator, 'mediaSession', { value: mockMediaSession, writable: true, configurable: true });
+    const host = makeHost(audioEl);
+    const engine = createPlaybackEngine('native-cache-v11', host);
+    engine.mount();
+
+    const tr: Track = { id: 1101, name: 'V11 Song', artist: 'A', url: 'https://cdn.example/1101.mp3', isLocal: false };
+    playerStore.setQueue([tr], 0);
+    await engine.ensurePlay(true);
+    expect(audioEl.play).toHaveBeenCalledTimes(1);
+
+    (audioEl.play as any).mockClear();
+    playerStore.playing = true;
+    Object.defineProperty(audioEl, 'currentTime', { value: 73, writable: true, configurable: true });
+    engine.onAudioPause();
+    await vi.advanceTimersByTimeAsync(35000);
+
+    expect(audioEl.src).toContain('1101.mp3');
+    expect(audioEl.src).not.toBe(getSilentWavUrl());
+    expect(audioEl.play).not.toHaveBeenCalled();
+    expect(playerStore.curTime).toBe(73);
+    expect(mockMediaSession.playbackState).toBe('paused');
+    engine.destroy();
+  });
+
+  it('native-cache-v11 calls play synchronously on ensurePlay with url and preserves breakpoint on expired togglePlay', () => {
+    const host = makeHost(audioEl);
+    const engine = createPlaybackEngine('native-cache-v11', host);
+    engine.mount();
+
+    const tr: Track = { id: 1102, name: 'Sync Track', artist: 'B', url: 'https://cdn.example/1102.mp3', isLocal: false };
+    playerStore.setQueue([tr], 0);
+    void engine.ensurePlay(true);
+    expect(audioEl.play).toHaveBeenCalledTimes(1);
+
+    // Expired online URL (>12 min) must store pendingSeekTime before fallback ensurePlay(false)
+    const expiredTr: Track = {
+      id: 1103, name: 'Expired', artist: 'B', url: 'https://cdn.example/expired.mp3', isLocal: false,
+      _resolvedAt: Date.now() - 20 * 60 * 1000
+    } as Track;
+    playerStore.setQueue([expiredTr], 0);
+    playerStore.curTime = 95;
+    Object.defineProperty(audioEl, 'paused', { value: true, writable: true, configurable: true });
+    Object.defineProperty(audioEl, 'currentTime', { value: 95, writable: true, configurable: true });
+    audioEl.src = expiredTr.url!;
+    engine.togglePlay();
+    expect(host.getPendingSeekTime()).toBe(95);
+    engine.destroy();
+  });
+
+  it('native-cache-v11 guards lockscreen fake progress, track mismatch, and buffering monitor', async () => {
+    vi.useFakeTimers();
+    const setPositionState = vi.fn();
+    const mockMediaSession = { setActionHandler: vi.fn(), setPositionState, metadata: null, playbackState: 'none' };
+    Object.defineProperty(navigator, 'mediaSession', { value: mockMediaSession, writable: true, configurable: true });
+    const host = makeHost(audioEl);
+    const engine = createPlaybackEngine('native-cache-v11', host);
+    engine.mount();
+
+    // Lockscreen guard: paused metadata & silent onAudioPlay must not start fake progress
+    Object.defineProperty(audioEl, 'paused', { value: true, writable: true, configurable: true });
+    audioEl.src = 'https://cdn.example/a.mp3';
+    engine.onAudioLoadedMetadata({ currentTarget: audioEl } as unknown as Event);
+    expect(setPositionState).not.toHaveBeenCalled();
+    expect(mockMediaSession.playbackState).toBe('paused');
+
+    audioEl.src = getSilentWavUrl();
+    playerStore.playing = false;
+    engine.onAudioPlay();
+    expect(playerStore.playing).toBe(false);
+
+    // Track mismatch guard: switching A -> B clears activeSongSrc so F3 latches B, not A
+    const trA: Track = { id: 1104, name: 'A', artist: 'X', url: 'https://cdn.example/A.mp3', isLocal: false };
+    const trB: Track = { id: 1105, name: 'B', artist: 'Y', url: 'https://cdn.example/B.mp3', isLocal: false };
+    audioEl.load = vi.fn();
+    playerStore.setQueue([trA, trB], 0);
+    await engine.ensurePlay(true);
+    playerStore.qIndex = 1;
+    engine.pauseAudio();
+    expect(audioEl.src).toBe(getSilentWavUrl());
+    engine.togglePlay();
+    expect(audioEl.src).toContain('B.mp3');
+    expect(audioEl.src).not.toContain('A.mp3');
+
+    // Buffering-safe monitor: no hot reload when readyState < 3; reloads when readyState >= 3 & stalled >= 5s
+    playerStore.setQueue([trB], 0);
+    audioEl.src = trB.url!;
+    Object.defineProperty(audioEl, 'paused', { value: false, writable: true, configurable: true });
+    Object.defineProperty(audioEl, 'readyState', { value: 2, writable: true, configurable: true });
+    Object.defineProperty(audioEl, 'currentTime', { value: 30, writable: true, configurable: true });
+    await engine.ensurePlay(false);
+    (audioEl.play as any).mockClear();
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(audioEl.play).not.toHaveBeenCalled();
+
+    Object.defineProperty(audioEl, 'readyState', { value: 4, writable: true, configurable: true });
+    await vi.advanceTimersByTimeAsync(6500);
+    expect(audioEl.play).toHaveBeenCalled();
+
+    // F3 keep-alive protects cached blob: URLs
+    const blobUrl = 'blob:http://localhost/v11-cached';
+    const trBlob: Track = { id: 1106, name: 'Blob', artist: 'Z', url: blobUrl, isLocal: true };
+    playerStore.setQueue([trBlob], 0);
+    audioEl.src = blobUrl;
+    audioEl.load = vi.fn();
+    Object.defineProperty(audioEl, 'paused', { value: false, writable: true, configurable: true });
+    engine.pauseAudio();
+    expect(audioEl.src).toBe(getSilentWavUrl());
     engine.destroy();
   });
 });

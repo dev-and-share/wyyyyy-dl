@@ -1,9 +1,10 @@
-export type PlaybackEngineMode = 'native-cache' | 'os-direct' | 'clean-a2dp' | 'legacy-f3';
+export type PlaybackEngineMode = 'native-cache-v11' | 'native-cache' | 'os-direct' | 'clean-a2dp' | 'legacy-f3';
 
 export const PLAYBACK_ENGINE_MODE_KEY = 'wyy_playback_engine_mode';
 export const DEFAULT_PLAYBACK_ENGINE_MODE: PlaybackEngineMode = 'legacy-f3';
 
 const VALID_MODES = new Set<PlaybackEngineMode>([
+  'native-cache-v11',
   'native-cache',
   'os-direct',
   'clean-a2dp',

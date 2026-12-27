@@ -264,6 +264,8 @@ export default {
   'settings.engineMode.desc': '各模式邏輯完全隔離，保留車載/鎖屏即時歌詞，切換即時生效並記錄進診斷日誌',
   'settings.engineMode.recommended': '推薦',
   'settings.engineMode.switchedToast': '已切換播放核心：{mode}',
+  'settings.engineMode.nativeCacheV11.name': '模式 1.1：原生快取閉環 · 隔離修復版',
+  'settings.engineMode.nativeCacheV11.desc': '保留 F3 保活與序列 320k 預載；移除 +120ms 靜音探針（斷線/通話乾淨暫停不搶播）、同步手勢起播保留斷點、修復鎖屏假走針與切歌串歌，緩衝態不誤觸死槽重綁',
   'settings.engineMode.nativeCache.name': '模式 1：原生快取閉環 · 智慧防外放',
   'settings.engineMode.nativeCache.desc': '修復快取 Blob 下 F3 失效問題（0 網路秒喚醒）、0dB 無聲探針區分下車斷藍牙防外放、真走針死槽自癒與序列 320k 預載',
   'settings.engineMode.osDirect.name': '模式 2：系統串流直通 · 嚴格斷線即停',

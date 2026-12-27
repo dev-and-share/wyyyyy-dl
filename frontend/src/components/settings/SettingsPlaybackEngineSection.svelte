@@ -13,15 +13,20 @@
 
   const ENGINE_OPTIONS: Array<{
     id: PlaybackEngineMode;
-    nameKey: 'settings.engineMode.nativeCache.name' | 'settings.engineMode.osDirect.name' | 'settings.engineMode.cleanA2dp.name' | 'settings.engineMode.legacyF3.name';
-    descKey: 'settings.engineMode.nativeCache.desc' | 'settings.engineMode.osDirect.desc' | 'settings.engineMode.cleanA2dp.desc' | 'settings.engineMode.legacyF3.desc';
+    nameKey: 'settings.engineMode.nativeCacheV11.name' | 'settings.engineMode.nativeCache.name' | 'settings.engineMode.osDirect.name' | 'settings.engineMode.cleanA2dp.name' | 'settings.engineMode.legacyF3.name';
+    descKey: 'settings.engineMode.nativeCacheV11.desc' | 'settings.engineMode.nativeCache.desc' | 'settings.engineMode.osDirect.desc' | 'settings.engineMode.cleanA2dp.desc' | 'settings.engineMode.legacyF3.desc';
     recommended?: boolean;
   }> = [
     {
+      id: 'native-cache-v11',
+      nameKey: 'settings.engineMode.nativeCacheV11.name',
+      descKey: 'settings.engineMode.nativeCacheV11.desc',
+      recommended: true
+    },
+    {
       id: 'native-cache',
       nameKey: 'settings.engineMode.nativeCache.name',
-      descKey: 'settings.engineMode.nativeCache.desc',
-      recommended: true
+      descKey: 'settings.engineMode.nativeCache.desc'
     },
     {
       id: 'os-direct',

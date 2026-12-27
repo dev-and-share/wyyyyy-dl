@@ -231,6 +231,11 @@ describe('TopBar & SettingsDrawer Integration', () => {
         showToast
       });
 
+      const modeV11Btn = screen.getByTestId('btn-engine-mode-native-cache-v11');
+      expect(modeV11Btn).toBeTruthy();
+      await fireEvent.click(modeV11Btn);
+      expect(localStorage.getItem('wyy_playback_engine_mode')).toBe('native-cache-v11');
+
       const modeBtn = screen.getByTestId('btn-engine-mode-native-cache');
       expect(modeBtn).toBeTruthy();
       await fireEvent.click(modeBtn);

@@ -264,6 +264,8 @@ export default {
   'settings.engineMode.desc': '각 모드는 완전히 분리되며 차량/잠금화면 실시간 가사를 유지합니다. 진단 로그에도 자동 기록됩니다',
   'settings.engineMode.recommended': '권장',
   'settings.engineMode.switchedToast': '재생 코어 변경: {mode}',
+  'settings.engineMode.nativeCacheV11.name': '모드 1.1: 네이티브 캐시 · 격리 수정판',
+  'settings.engineMode.nativeCacheV11.desc': 'F3 유지 및 순차 320k 프리캐시 보존; +120ms 무음 프로브 제거(연결 해제/통화 시 깔끔 정지), 동기 제스처 재생으로 위치 유지, 잠금화면 가짜 진행 및 곡 불일치 수정, 버퍼링 중 오작동 방지',
   'settings.engineMode.nativeCache.name': '모드 1: 네이티브 캐시 · 스마트 오재생 방지',
   'settings.engineMode.nativeCache.desc': '캐시 Blob F3 수정(무통신 복귀), 0dB 프로브로 하차 시 스피커 오재생 차단, PCM 자가 복구 및 순차 320k 프리캐시',
   'settings.engineMode.osDirect.name': '모드 2: OS 스트림 직통 · 연결 해제 즉시 정지',
