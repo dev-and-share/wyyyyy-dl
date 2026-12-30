@@ -12,7 +12,8 @@
   import { openSheet } from '../lib/ui.svelte';
   import { matchesKeyword } from '../lib/utils';
   import { t } from '../lib/i18n';
-  import { Search, Plus, HardDrive } from '@lucide/svelte';
+  import { Search, Plus, HardDrive, SkipForward } from '@lucide/svelte';
+  import { switchTab, AppRoute } from '../lib/router.svelte';
 
   let {
     open = $bindable(true),
@@ -207,6 +208,16 @@
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        data-testid="btn-open-skip-records"
+        class="btn-secondary rounded-lg px-2 py-1 text-xs font-medium text-orange-500 border border-orange-500/30 bg-orange-500/10 hover:bg-orange-500/20 transition-all active:scale-95 flex items-center justify-center"
+        onclick={() => switchTab(AppRoute.SKIP_RECORDS)}
+        title={t('skip.title')}
+        aria-label={t('skip.navLabel')}
+      >
+        <SkipForward size={13} />
+      </button>
       <button
         type="button"
         class="btn-secondary rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-main)] border border-[var(--border-color)] bg-black/5 dark:bg-white/5 transition-all active:scale-95 flex items-center justify-center {showSearch || playlistSearchKw ? '!text-blue-500 !border-blue-500/40 !bg-blue-500/10 font-bold' : ''}"

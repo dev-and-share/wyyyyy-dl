@@ -8,6 +8,7 @@ import comment from './comment';
 import toast from './toast';
 import error from './error';
 import musicfree from './musicfree';
+import skip from './skip';
 
 export const zhCN = {
   ...common,
@@ -20,6 +21,7 @@ export const zhCN = {
   ...toast,
   ...error,
   ...musicfree,
+  ...skip,
 } as const;
 
 export default zhCN;

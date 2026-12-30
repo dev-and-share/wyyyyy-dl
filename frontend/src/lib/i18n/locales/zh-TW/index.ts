@@ -9,6 +9,7 @@ import comment from './comment';
 import toast from './toast';
 import error from './error';
 import musicfree from './musicfree';
+import skip from './skip';
 
 export const zhTW: TranslationDictionary = {
   ...common,
@@ -21,6 +22,7 @@ export const zhTW: TranslationDictionary = {
   ...toast,
   ...error,
   ...musicfree,
+  ...skip,
 };
 
 export default zhTW;

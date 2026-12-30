@@ -18,6 +18,8 @@
   import { createSpacebarShortcutHandler } from '../lib/player/keyboardShortcuts';
   import { playbackEngineConfig, type PlaybackEngineMode } from '../lib/player/engineConfig.svelte';
   import { createPlaybackEngine, type PlaybackCoreEngine, type PlaybackEngineHost } from '../lib/player/engines';
+  import { isSilentWavUrl } from '../lib/player/engines/sharedHelpers';
+  import { noteTrackPlaybackProgress, recordManualSkip, resetSkipTracker } from '../lib/player/skipRecords.svelte';
 
   import PlayerBar from './PlayerBar.svelte';
   import PlayerOverlays from './PlayerOverlays.svelte';
@@ -72,12 +74,36 @@
     showToast(t('settings.sleepTimerTriggered'), 'info', 4000);
   }
 
+  function handleManualNext() {
+    const cur = playerStore.queue[playerStore.qIndex] || playerStore.activeTrack;
+    recordManualSkip(cur, audioEl, playerStore.playlistId);
+    void activeEngine.next();
+  }
+
+  function handleManualPrev() {
+    resetSkipTracker();
+    void activeEngine.prev();
+  }
+
+  function handleManualPlayIndex(idx: number) {
+    if (idx !== playerStore.qIndex) {
+      const cur = playerStore.queue[playerStore.qIndex] || playerStore.activeTrack;
+      recordManualSkip(cur, audioEl, playerStore.playlistId);
+    }
+    activeEngine.onPlayIndex(idx);
+  }
+
+  function handleClearQueue() {
+    resetSkipTracker();
+    activeEngine.clearQueue();
+  }
+
   function bindMediaSessionHandlers() {
     setupMediaSession({
       onPlay: () => activeEngine.togglePlay(),
       onPause: () => activeEngine.pauseAudio(),
-      onPrev: () => { void activeEngine.prev(); },
-      onNext: () => { void activeEngine.next(); }
+      onPrev: handleManualPrev,
+      onNext: handleManualNext
     });
   }
 
@@ -139,6 +165,7 @@
   }
 
   function handleSetQueue(tracks: Track[], optionsOrIdx: number | SetQueueOptions = 0, maybePlaylistId?: string | number | null) {
+    resetSkipTracker();
     activeEngine.setQueue(tracks, optionsOrIdx, maybePlaylistId);
   }
   function handleTogglePlay() {
@@ -219,11 +246,21 @@
   bind:this={audioEl} playsinline preload="auto"
   onplay={() => activeEngine.onAudioPlay()}
   onpause={() => activeEngine.onAudioPause()}
-  ontimeupdate={(e) => activeEngine.onAudioTimeUpdate(e)}
+  ontimeupdate={(e) => {
+    const a = e.currentTarget as HTMLAudioElement;
+    if (a && !isSilentWavUrl(a.src)) {
+      noteTrackPlaybackProgress(playerStore.activeTrack, a.currentTime, a.duration, a);
+    }
+    activeEngine.onAudioTimeUpdate(e);
+  }}
   onloadedmetadata={(e) => activeEngine.onAudioLoadedMetadata(e)}
   onseeked={(e) => activeEngine.onAudioSeeked(e)}
   onerror={() => activeEngine.onAudioError()}
-  onended={(e) => activeEngine.onAudioEnded(e)}
+  onended={(e) => {
+    const a = e.currentTarget as HTMLAudioElement;
+    if (a && !isSilentWavUrl(a.src)) resetSkipTracker();
+    activeEngine.onAudioEnded(e);
+  }}
 ></audio>
 
 <!-- 🎬 现代专业音频播放控制栏 -->
@@ -231,10 +268,10 @@
   curTrack={playerStore.activeTrack} queue={playerStore.queue} playing={playerStore.playing} loading={playerStore.loading}
   curTime={playerStore.curTime} duration={playerStore.duration} playMode={playerStore.playMode}
   bind:vol={playerStore.vol} bind:minimized={isPlayerMinimized} onTogglePlay={handleTogglePlay}
-  onPrev={() => activeEngine.prev()} onNext={() => activeEngine.next()}
+  onPrev={handleManualPrev} onNext={handleManualNext}
   onToggleMode={() => activeEngine.onToggleMode()} onSeek={seek} onLyric={() => showLyric = !showLyric}
   onPeq={() => showPeq = !showPeq} onQueue={() => showDrawer = !showDrawer}
-  onClearQueue={() => activeEngine.clearQueue()}
+  onClearQueue={handleClearQueue}
   {likedSet} onToggleLike={() => onToggleLike(playerStore.activeTrack?.id, playerStore.activeTrack?.name || '', playerStore.activeTrack?.artist, playerStore.activeTrack)}
   {onSong}
 />
@@ -242,12 +279,12 @@
 <!-- 📜 全局弹出层组件群 (播放列表抽屉 · 黑胶歌词大屏 · PEQ 均衡器) -->
 <PlayerOverlays
   bind:showDrawer bind:showLyric bind:showPeq {likedSet} {onToggleLike} {onReveal}
-  onPlayIndex={(idx) => activeEngine.onPlayIndex(idx)}
-  onClearQueue={() => activeEngine.clearQueue()}
+  onPlayIndex={handleManualPlayIndex}
+  onClearQueue={handleClearQueue}
   onShuffle={() => activeEngine.onShuffle()}
   onTogglePlay={handleTogglePlay}
-  onPrev={() => activeEngine.prev()}
-  onNext={() => activeEngine.next()}
+  onPrev={handleManualPrev}
+  onNext={handleManualNext}
   onToggleMode={() => activeEngine.onToggleMode()}
   onSeek={seek}
   onSeekTime={(time) => activeEngine.seekTo(time)}

@@ -6,6 +6,7 @@ export const AppRoute = {
   SEARCH: 'search',
   DOWNLOAD_MGR: 'download-mgr',
   MUSICFREE: 'musicfree',
+  SKIP_RECORDS: 'skip-records',
 } as const;
 
 export type ActiveTab = typeof AppRoute[keyof typeof AppRoute];
@@ -67,6 +68,7 @@ export const RouteUrl = {
   search: (): string => `#${AppRoute.SEARCH}`,
   downloadMgr: (): string => `#${AppRoute.DOWNLOAD_MGR}`,
   musicFree: (): string => `#${AppRoute.MUSICFREE}`,
+  skipRecords: (): string => `#${AppRoute.SKIP_RECORDS}`,
 } as const;
 
 /**
@@ -89,7 +91,12 @@ export function parseRouteFromHash(hashStr: string): {
   const params = new URLSearchParams(queryString || '');
 
   let tab: ActiveTab = AppRoute.PLAYLIST;
-  if (path === AppRoute.SEARCH || path === AppRoute.DOWNLOAD_MGR || path === AppRoute.MUSICFREE) {
+  if (
+    path === AppRoute.SEARCH ||
+    path === AppRoute.DOWNLOAD_MGR ||
+    path === AppRoute.MUSICFREE ||
+    path === AppRoute.SKIP_RECORDS
+  ) {
     tab = path;
   }
 

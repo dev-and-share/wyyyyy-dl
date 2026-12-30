@@ -16,6 +16,7 @@
   import { playPlaylistTracks } from './lib/playerHelper';
   import { playerStore, type SetQueueOptions } from './lib/playerStore.svelte';
   import { playbackTelemetry } from './lib/player/playbackTelemetry.svelte';
+  import { flushPendingSkipRecords } from './lib/player/skipRecords.svelte';
   import type { Track } from './lib/types';
   import { t } from './lib/i18n';
 
@@ -27,6 +28,7 @@
   import DesktopSearchView from './components/desktop/DesktopSearchView.svelte';
   import DesktopDownloadMgrView from './components/desktop/DesktopDownloadMgrView.svelte';
   import DesktopMusicFreeView from './components/desktop/DesktopMusicFreeView.svelte';
+  import SkipRecordsView from './components/SkipRecordsView.svelte';
   import PlaylistTab from './components/PlaylistTab.svelte';
   import SearchTab from './components/SearchTab.svelte';
   import DownloadMgrTab from './components/DownloadMgrTab.svelte';
@@ -125,6 +127,7 @@
     initLikeList();
     fetchGeoProxyConfig();
     authStore.fetchProfile();
+    void flushPendingSkipRecords();
 
     // 🌐 后端从离线恢复的瞬间：自动重载全局数据，无需用户手动刷新页面
     const onServerOnline = () => {
@@ -133,6 +136,7 @@
       fetchGeoProxyConfig();
       authStore.fetchProfile();
       loadMyPlaylists().catch(() => {});
+      void flushPendingSkipRecords();
     };
     window.addEventListener('wyy:server-online', onServerOnline);
 
@@ -385,6 +389,20 @@
             <div class="w-full">
               <DesktopMusicFreeView
                 {curTrack} {playing}
+                onPlayQueue={setQueue}
+                {showToast}
+              />
+            </div>
+          </div>
+        {/if}
+
+        <!-- ⏭️ 跳过音乐记录一览 Tab -->
+        {#if visitedTabs['skip-records'] || routerState.tab === 'skip-records'}
+          <div style="display: {routerState.tab === 'skip-records' ? 'contents' : 'none'};">
+            <div class="w-full">
+              <SkipRecordsView
+                {curTrack}
+                {playing}
                 onPlayQueue={setQueue}
                 {showToast}
               />

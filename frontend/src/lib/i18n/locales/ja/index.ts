@@ -9,6 +9,7 @@ import comment from './comment';
 import toast from './toast';
 import error from './error';
 import musicfree from './musicfree';
+import skip from './skip';
 
 export const ja: TranslationDictionary = {
   ...common,
@@ -21,6 +22,7 @@ export const ja: TranslationDictionary = {
   ...toast,
   ...error,
   ...musicfree,
+  ...skip,
 };
 
 export default ja;

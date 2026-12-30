@@ -7,7 +7,7 @@
   import type { ThemeMode } from '../../lib/theme';
   import DesktopSidebarPlaylists from './DesktopSidebarPlaylists.svelte';
   import WyyLogo from '../WyyLogo.svelte';
-  import { Music, Folder, Calendar, Search, HardDriveDownload, Puzzle, Moon, Sun, SunMoon, Settings, Globe, RefreshCw, ChevronsLeft, ChevronsRight } from '@lucide/svelte';
+  import { Music, Folder, Calendar, Search, HardDriveDownload, Puzzle, Moon, Sun, SunMoon, Settings, Globe, RefreshCw, ChevronsLeft, ChevronsRight, SkipForward } from '@lucide/svelte';
 
   let {
     tab,
@@ -202,6 +202,20 @@
       <Calendar size={16} class="shrink-0" />
       {#if !collapsed}
         <span class="truncate flex-1 text-left">{t('recommend.dailyRecommendShort')}</span>
+      {/if}
+    </button>
+
+    <!-- Skip Records -->
+    <button
+      type="button"
+      data-testid="sidebar-tab-skip-records"
+      class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer border-none transition-all duration-150 {tab === AppRoute.SKIP_RECORDS ? 'bg-[var(--nav-tab-active-bg)] text-[var(--nav-tab-active-color)] shadow-sm' : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-main)] hover:bg-[var(--btn-secondary-bg)]'} {collapsed ? 'justify-center px-0' : ''}"
+      onclick={() => onSwitchTab(AppRoute.SKIP_RECORDS)}
+      title={t('skip.title')}
+    >
+      <SkipForward size={16} class="shrink-0" />
+      {#if !collapsed}
+        <span class="truncate flex-1 text-left">{t('skip.navLabel')}</span>
       {/if}
     </button>
 

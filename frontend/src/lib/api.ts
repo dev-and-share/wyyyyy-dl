@@ -189,5 +189,32 @@ export const api = {
   // 🩺 播放器运行诊断上报与查询
   submitPlaybackDebugReport: (report: any) => postJson('/v3/debug/playback', report),
   listPlaybackDebugReports: (limit = 50) => get(`/v3/debug/playback?limit=${encodeURIComponent(String(limit))}`),
-  clearPlaybackDebugReports: () => req('/v3/debug/playback', { method: 'DELETE' })
+  clearPlaybackDebugReports: () => req('/v3/debug/playback', { method: 'DELETE' }),
+
+  // ⏭️ 跳过音乐记录 (Manual Skip Records)
+  skipRecordReport: (payload: {
+    trackKey?: string;
+    songId?: string;
+    songName: string;
+    artist?: string;
+    album?: string;
+    coverUrl?: string;
+    isLocal?: boolean;
+    filePath?: string;
+    sourcePlaylistId?: string;
+    skipAtSec?: number;
+    durationSec?: number;
+    skippedAt?: number;
+  }) => postJson('/v3/skip-records/report', payload),
+  skipRecordList: (params?: { keyword?: string; minCount?: number; sort?: string; limit?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.keyword) q.set('keyword', params.keyword);
+    if (params?.minCount && params.minCount > 1) q.set('minCount', String(params.minCount));
+    if (params?.sort) q.set('sort', params.sort);
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return get(`/v3/skip-records/list${qs ? `?${qs}` : ''}`);
+  },
+  skipRecordDelete: (trackKeys: string[]) => postJson('/v3/skip-records/delete', { trackKeys }),
+  skipRecordClear: () => postJson('/v3/skip-records/clear', {})
 };
